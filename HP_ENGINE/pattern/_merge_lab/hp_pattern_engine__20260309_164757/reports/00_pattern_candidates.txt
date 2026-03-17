@@ -1,0 +1,4 @@
+./04_CODE/hp_pattern_engine_v1.py
+./04_CODE/hp_pattern_engine_v2.py
+./_ARCHIVE_LEGACY/root_artifacts_20260306_101707/04_CODE/hp_pattern_engine_v1.py
+./tools/hp_pattern_v2_from_rebuild_v1.sh

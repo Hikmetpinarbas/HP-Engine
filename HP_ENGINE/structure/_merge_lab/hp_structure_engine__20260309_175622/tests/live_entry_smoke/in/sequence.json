@@ -1,0 +1,43 @@
+{
+  "sequences": [
+    {
+      "sequence_id": 1,
+      "match_id": "LIVE_STR",
+      "team_id": "A",
+      "event_count": 5,
+      "duration": 14.0,
+      "passes": 4,
+      "shots": 0,
+      "progression_x": 28.0,
+      "start_zone": 2,
+      "end_zone": 10,
+      "sequence_type": "sustained_possession"
+    },
+    {
+      "sequence_id": 2,
+      "match_id": "LIVE_STR",
+      "team_id": "A",
+      "event_count": 3,
+      "duration": 7.0,
+      "passes": 2,
+      "shots": 1,
+      "progression_x": 22.0,
+      "start_zone": 8,
+      "end_zone": 16,
+      "sequence_type": "direct_attack"
+    },
+    {
+      "sequence_id": 3,
+      "match_id": "LIVE_STR",
+      "team_id": "B",
+      "event_count": 4,
+      "duration": 11.0,
+      "passes": 3,
+      "shots": 0,
+      "progression_x": 18.0,
+      "start_zone": 3,
+      "end_zone": 9,
+      "sequence_type": "build_up_or_recycle"
+    }
+  ]
+}

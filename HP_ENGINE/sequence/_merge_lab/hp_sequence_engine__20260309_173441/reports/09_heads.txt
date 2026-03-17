@@ -1,0 +1,2726 @@
+=== HEADS ===
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/_nested_sequence.py : first 180 lines ---
+"""A module containing the `_NestedSequence` protocol."""
+
+from typing import TYPE_CHECKING, Any, Protocol, TypeVar, runtime_checkable
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+__all__ = ["_NestedSequence"]
+
+_T_co = TypeVar("_T_co", covariant=True)
+
+
+@runtime_checkable
+class _NestedSequence(Protocol[_T_co]):
+    """A protocol for representing nested sequences.
+
+    Warning
+    -------
+    `_NestedSequence` currently does not work in combination with typevars,
+    *e.g.* ``def func(a: _NestedSequnce[T]) -> T: ...``.
+
+    See Also
+    --------
+    collections.abc.Sequence
+        ABCs for read-only and mutable :term:`sequences`.
+
+    Examples
+    --------
+    .. code-block:: python
+
+        >>> from typing import TYPE_CHECKING
+        >>> import numpy as np
+        >>> from numpy._typing import _NestedSequence
+
+        >>> def get_dtype(seq: _NestedSequence[float]) -> np.dtype[np.float64]:
+        ...     return np.asarray(seq).dtype
+
+        >>> a = get_dtype([1.0])
+        >>> b = get_dtype([[1.0]])
+        >>> c = get_dtype([[[1.0]]])
+        >>> d = get_dtype([[[[1.0]]]])
+
+        >>> if TYPE_CHECKING:
+        ...     reveal_locals()
+        ...     # note: Revealed local types are:
+        ...     # note:     a: numpy.dtype[numpy.floating[numpy._typing._64Bit]]
+        ...     # note:     b: numpy.dtype[numpy.floating[numpy._typing._64Bit]]
+        ...     # note:     c: numpy.dtype[numpy.floating[numpy._typing._64Bit]]
+        ...     # note:     d: numpy.dtype[numpy.floating[numpy._typing._64Bit]]
+
+    """
+
+    def __len__(self, /) -> int:
+        """Implement ``len(self)``."""
+        raise NotImplementedError
+
+    def __getitem__(self, index: int, /) -> "_T_co | _NestedSequence[_T_co]":
+        """Implement ``self[x]``."""
+        raise NotImplementedError
+
+    def __contains__(self, x: object, /) -> bool:
+        """Implement ``x in self``."""
+        raise NotImplementedError
+
+    def __iter__(self, /) -> "Iterator[_T_co | _NestedSequence[_T_co]]":
+        """Implement ``iter(self)``."""
+        raise NotImplementedError
+
+    def __reversed__(self, /) -> "Iterator[_T_co | _NestedSequence[_T_co]]":
+        """Implement ``reversed(self)``."""
+        raise NotImplementedError
+
+    def count(self, value: Any, /) -> int:
+        """Return the number of occurrences of `value`."""
+        raise NotImplementedError
+
+    def index(self, value: Any, /) -> int:
+        """Return the first index of `value`."""
+        raise NotImplementedError
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder.py : first 180 lines ---
+#!/usr/bin/env python3
+import json, re, sys
+from pathlib import Path
+
+TR_MAP = {
+    ord("ç"): "c", ord("ğ"): "g", ord("ı"): "i", ord("İ"): "I", ord("ö"): "o", ord("ş"): "s", ord("ü"): "u",
+    ord("â"): "a", ord("î"): "i", ord("û"): "u",
+    ord("Ç"): "C", ord("Ğ"): "G", ord("Ö"): "O", ord("Ş"): "S", ord("Ü"): "U",
+    ord("Â"): "A", ord("Î"): "I", ord("Û"): "U",
+}
+
+def slug(s: str) -> str:
+    s = str(s).strip().translate(TR_MAP).lower()
+    return re.sub(r"[^a-z0-9]+", "_", s).strip("_")
+
+def norm_team(x) -> str:
+    t = str(x).replace("\r", "").strip()
+    if t.lower() in ("nan", "none", "null", ""):
+        return ""
+    return t
+
+def read_events(csv_path: Path):
+    import pandas as pd
+    try:
+        df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8")
+    except UnicodeDecodeError:
+        df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8", errors="replace")
+
+    if df.shape[1] == 1 and isinstance(df.columns[0], str) and ";" in df.columns[0]:
+        df = pd.read_csv(csv_path, sep=";", engine="python", encoding="utf-8")
+
+    df.columns = [str(c).replace("\r", "").strip() for c in df.columns]
+    return df
+
+def to_float_series(s):
+    return (
+        s.astype(str)
+         .str.replace("\r", "", regex=False)
+         .str.replace(",", ".", regex=False)
+         .astype(float)
+    )
+
+def main():
+    if len(sys.argv) != 3:
+        print("Usage: hp_engine_sequence_builder.py <event_csv> <gap_seconds_int>")
+        raise SystemExit(2)
+
+    csv_path = Path(sys.argv[1])
+    try:
+        gap_s = int(sys.argv[2])
+    except Exception:
+        raise SystemExit("[FAIL-CLOSED] gap_seconds must be int")
+
+    if not csv_path.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing file: {csv_path}")
+
+    df = read_events(csv_path)
+    cols = {c.lower(): c for c in df.columns}
+
+    required = ["id", "start", "end", "team", "action"]
+    miss = [c for c in required if c not in cols]
+    if miss:
+        raise SystemExit(f"[FAIL-CLOSED] missing required columns: {miss}. got={list(df.columns)}")
+
+    id_col = cols["id"]
+    start_col = cols["start"]
+    end_col = cols["end"]
+    team_col = cols["team"]
+    action_col = cols["action"]
+
+    try:
+        df["_t0"] = to_float_series(df[start_col])
+        df["_t1"] = to_float_series(df[end_col])
+    except Exception:
+        raise SystemExit("[FAIL-CLOSED] start/end not numeric (even after comma->dot).")
+
+    df["_team"] = df[team_col].map(norm_team)
+    df["_action"] = df[action_col].astype(str).str.replace("\r", "", regex=False).str.strip()
+    df["_aid"] = df["_action"].map(slug)
+
+    # Fail-closed: empty team rows are dropped (they break possession/sequence logic)
+    before = len(df)
+    df = df[df["_team"] != ""].copy()
+    dropped = before - len(df)
+
+    if len(df) == 0:
+        raise SystemExit("[FAIL-CLOSED] empty after dropping empty-team rows")
+
+    df = df.sort_values(["_t0", id_col]).reset_index(drop=True)
+
+    sequences = []
+    seq_id = 1
+    cur = {
+        "sequence_id": seq_id,
+        "team": df.at[0, "_team"],
+        "start": float(df.at[0, "_t0"]),
+        "end": float(df.at[0, "_t1"]),
+        "event_ids": [int(df.at[0, id_col])],
+        "actions": [df.at[0, "_action"]],
+        "action_ids": [df.at[0, "_aid"]],
+        "event_count": 1
+    }
+
+    for i in range(1, len(df)):
+        team = df.at[i, "_team"]
+        t0 = float(df.at[i, "_t0"])
+        t1 = float(df.at[i, "_t1"])
+        eid = int(df.at[i, id_col])
+        act = df.at[i, "_action"]
+        aid = df.at[i, "_aid"]
+
+        same_team = (team == cur["team"])
+        close_in_time = (t0 - cur["end"] <= gap_s)
+
+        if same_team and close_in_time:
+            cur["end"] = max(cur["end"], t1)
+            cur["event_ids"].append(eid)
+            cur["actions"].append(act)
+            cur["action_ids"].append(aid)
+            cur["event_count"] += 1
+        else:
+            sequences.append(cur)
+            seq_id += 1
+            cur = {
+                "sequence_id": seq_id,
+                "team": team,
+                "start": t0,
+                "end": t1,
+                "event_ids": [eid],
+                "actions": [act],
+                "action_ids": [aid],
+                "event_count": 1
+            }
+
+    sequences.append(cur)
+
+    out_dir = Path.home() / "hpfa_runtime" / "metric_out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    out = {
+        "artifact": "sequence_builder_v1",
+        "gap_seconds": gap_s,
+        "input_rows_raw": int(before),
+        "input_rows_used": int(len(df)),
+        "dropped_empty_team_rows": int(dropped),
+        "sequence_count": int(len(sequences)),
+        "note": "Heuristic sequences: same-team continuity + time gap; not true possession without ball/receiver."
+    }
+
+    out_json = out_dir / f"sequences_v1_gap{gap_s}.summary.json"
+    out_jsonl = out_dir / f"sequences_v1_gap{gap_s}.jsonl"
+
+    out_json.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    with out_jsonl.open("w", encoding="utf-8") as f:
+        for s in sequences:
+            f.write(json.dumps(s, ensure_ascii=False) + "\n")
+
+    print("=== SEQUENCE BUILDER OK ===")
+    print(f"summary={out_json}")
+    print(f"sequences={out_jsonl}")
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder_v2.py : first 180 lines ---
+#!/usr/bin/env python3
+import json, re, sys
+from pathlib import Path
+
+TR_MAP = {
+    ord("ç"): "c", ord("ğ"): "g", ord("ı"): "i", ord("İ"): "I", ord("ö"): "o", ord("ş"): "s", ord("ü"): "u",
+    ord("â"): "a", ord("î"): "i", ord("û"): "u",
+    ord("Ç"): "C", ord("Ğ"): "G", ord("Ö"): "O", ord("Ş"): "S", ord("Ü"): "U",
+    ord("Â"): "A", ord("Î"): "I", ord("Û"): "U",
+    ord("I"): "I",
+}
+
+def slug(s: str) -> str:
+    s = str(s).strip().translate(TR_MAP).lower()
+    s = re.sub(r"[^a-z0-9]+", "_", s).strip("_")
+    return s
+
+def load_actions_registry():
+    p = Path.home() / "hpfa_runtime" / "registry" / "actions.json"
+    if not p.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing actions registry: {p}")
+    reg = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(reg, dict):
+        raise SystemExit("[FAIL-CLOSED] actions registry invalid JSON object")
+    reg.pop("_meta", None)
+    return reg
+
+def read_events(csv_path: Path):
+    import pandas as pd
+    try:
+        df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8")
+    except UnicodeDecodeError:
+        df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8", errors="replace")
+
+    if df.shape[1] == 1 and isinstance(df.columns[0], str) and ";" in df.columns[0]:
+        df = pd.read_csv(csv_path, sep=";", engine="python", encoding="utf-8")
+
+    df.columns = [str(c).replace("\r", "").strip() for c in df.columns]
+    return df
+
+def to_float_series(s):
+    return s.astype(str).str.replace("\r", "", regex=False).str.replace(",", ".", regex=False).astype(float)
+
+def main():
+    if len(sys.argv) != 3:
+        print("Usage: hp_engine_sequence_builder_v2.py <event_csv> <gap_seconds_int>")
+        raise SystemExit(2)
+
+    csv_path = Path(sys.argv[1])
+    try:
+        gap_s = int(sys.argv[2])
+    except Exception:
+        raise SystemExit("[FAIL-CLOSED] gap_seconds must be int")
+
+    if not csv_path.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing file: {csv_path}")
+
+    df = read_events(csv_path)
+    cols = {c.lower(): c for c in df.columns}
+
+    required = ["id", "start", "end", "team", "action"]
+    miss = [c for c in required if c not in cols]
+    if miss:
+        raise SystemExit(f"[FAIL-CLOSED] missing required columns: {miss}. got={list(df.columns)}")
+
+    id_col = cols["id"]
+    start_col = cols["start"]
+    end_col = cols["end"]
+    team_col = cols["team"]
+    action_col = cols["action"]
+
+    try:
+        df["_t0"] = to_float_series(df[start_col])
+        df["_t1"] = to_float_series(df[end_col])
+    except Exception:
+        raise SystemExit("[FAIL-CLOSED] start/end not numeric (even after comma->dot).")
+
+    df["_team"] = df[team_col].astype(str).str.replace("\r","",regex=False).str.strip()
+    df.loc[df["_team"].str.lower().isin(["nan","none","null",""]), "_team"] = ""
+
+    df["_action"] = df[action_col].astype(str).str.replace("\r","",regex=False).str.strip()
+    df["_aid"] = df["_action"].map(slug)
+
+    reg = load_actions_registry()
+
+    def get_group(aid: str) -> str:
+        v = reg.get(aid)
+        if isinstance(v, dict):
+            return str(v.get("group","unknown"))
+        return "unknown"
+
+    df["_group"] = df["_aid"].map(get_group)
+
+    # Deterministic ordering
+    df = df.sort_values(["_t0", id_col]).reset_index(drop=True)
+    if len(df) == 0:
+        raise SystemExit("[FAIL-CLOSED] empty event table")
+
+    # Break groups (possession-like heuristic)
+    BREAK_GROUPS = set([
+        "turnover",
+        "recovery",
+        "stoppage",
+        "phase_marker",
+        "shot_actual",
+    ])
+
+    def is_break(group: str) -> bool:
+        return group in BREAK_GROUPS
+
+    sequences = []
+    seq_id = 1
+
+    def new_seq(i: int):
+        return {
+            "sequence_id": seq_id,
+            "team": df.at[i, "_team"],
+            "start": float(df.at[i, "_t0"]),
+            "end": float(df.at[i, "_t1"]),
+            "event_ids": [int(df.at[i, id_col])],
+            "actions": [df.at[i, "_action"]],
+            "action_ids": [df.at[i, "_aid"]],
+            "groups": [df.at[i, "_group"]],
+            "event_count": 1,
+            "end_reason": None,
+        }
+
+    cur = new_seq(0)
+
+    for i in range(1, len(df)):
+        team = df.at[i, "_team"]
+        if not isinstance(team, str) or team.strip() == "":
+            continue
+
+        t0 = float(df.at[i, "_t0"])
+        t1 = float(df.at[i, "_t1"])
+        eid = int(df.at[i, id_col])
+        act = df.at[i, "_action"]
+        aid = df.at[i, "_aid"]
+        grp = df.at[i, "_group"]
+
+        same_team = (team == cur["team"])
+        close_in_time = (t0 - cur["end"] <= gap_s)
+
+        # If current sequence already ended by a break, force new
+        if cur["end_reason"] is not None:
+            sequences.append(cur)
+            seq_id += 1
+            cur = {
+                "sequence_id": seq_id,
+                "team": team,
+                "start": t0,
+                "end": t1,
+                "event_ids": [eid],
+                "actions": [act],
+                "action_ids": [aid],
+                "groups": [grp],
+                "event_count": 1,
+                "end_reason": None,
+            }
+            # If this event is break, end immediately
+            if is_break(grp):
+                cur["end_reason"] = grp
+            continue
+
+        # Decide whether to continue or cut
+        if same_team and close_in_time:
+            cur["end"] = max(cur["end"], t1)
+            cur["event_ids"].append(eid)
+            cur["actions"].append(act)
+            cur["action_ids"].append(aid)
+            cur["groups"].append(grp)
+            cur["event_count"] += 1
+            if is_break(grp):
+                cur["end_reason"] = grp
+        else:
+            # end previous sequence (reason: switch_team or time_gap)
+            cur["end_reason"] = cur["end_reason"] or ("switch_team" if not same_team else "time_gap")
+            sequences.append(cur)
+            seq_id += 1
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v1.py : first 180 lines ---
+#!/usr/bin/env python3
+import json, sys, statistics
+from pathlib import Path
+
+def read_jsonl(path: Path):
+    if not path.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing input: {path}")
+    out = []
+    with path.open("r", encoding="utf-8") as f:
+        for i, line in enumerate(f, 1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except Exception as e:
+                raise SystemExit(f"[FAIL-CLOSED] invalid json at line {i}: {e}")
+            if not isinstance(obj, dict):
+                raise SystemExit(f"[FAIL-CLOSED] line {i} is not an object")
+            out.append(obj)
+    if not out:
+        raise SystemExit("[FAIL-CLOSED] empty jsonl")
+    return out
+
+def med(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+def as_int(v, name):
+    try:
+        return int(v)
+    except Exception:
+        raise SystemExit(f"[FAIL-CLOSED] {name} not int: {v!r}")
+
+def main():
+    if len(sys.argv) != 3:
+        print("Usage: hp_engine_sequence_efficiency_v1.py <sequence_rows_jsonl> <out_tag>")
+        raise SystemExit(2)
+
+    in_jsonl = Path(sys.argv[1])
+    tag = str(sys.argv[2]).strip()
+    if not tag:
+        raise SystemExit("[FAIL-CLOSED] out_tag empty")
+
+    rows = read_jsonl(in_jsonl)
+
+    need = [
+        "team","sequence_id","pass_events_n","shot_actual_events_n",
+        "shot_involvement_events_n","turnover_events_n","duration_s"
+    ]
+
+    teams = {}
+    usable = 0
+    total_shots = 0
+
+    for r in rows:
+        for k in need:
+            if k not in r:
+                raise SystemExit(f"[FAIL-CLOSED] missing field '{k}' in a row")
+        team = str(r["team"]).strip()
+        if team == "" or team.lower() in ("nan","none","null"):
+            continue
+
+        passes = as_int(r["pass_events_n"], "pass_events_n")
+        shots = as_int(r["shot_actual_events_n"], "shot_actual_events_n")
+        turns = as_int(r["turnover_events_n"], "turnover_events_n")
+        invol = as_int(r["shot_involvement_events_n"], "shot_involvement_events_n")
+
+        usable += 1
+        total_shots += shots
+
+        t = teams.setdefault(team, {
+            "sequences_n": 0,
+            "shot_sequences_n": 0,
+            "no_shot_sequences_n": 0,
+            "passes_in_shot_seqs": [],
+            "passes_in_no_shot_seqs": [],
+            "turnovers_in_shot_seqs": [],
+            "turnovers_in_no_shot_seqs": [],
+            "shot_actual_total": 0,
+            "shot_involvement_total": 0,
+        })
+
+        t["sequences_n"] += 1
+        t["shot_actual_total"] += shots
+        t["shot_involvement_total"] += invol
+
+        if shots > 0:
+            t["shot_sequences_n"] += 1
+            t["passes_in_shot_seqs"].append(passes)
+            t["turnovers_in_shot_seqs"].append(turns)
+        else:
+            t["no_shot_sequences_n"] += 1
+            t["passes_in_no_shot_seqs"].append(passes)
+            t["turnovers_in_no_shot_seqs"].append(turns)
+
+    if not teams:
+        raise SystemExit("[FAIL-CLOSED] no team rows after filtering")
+
+    team_summary = {}
+    for team, t in teams.items():
+        seq = t["sequences_n"]
+        shot_seq = t["shot_sequences_n"]
+        share = (100.0 * shot_seq / seq) if seq > 0 else None
+
+        team_summary[team] = {
+            "sequences_n": seq,
+            "shot_sequences_n": shot_seq,
+            "no_shot_sequences_n": t["no_shot_sequences_n"],
+            "shot_sequence_share_pct": share,
+
+            "shot_actual_total": t["shot_actual_total"],
+            "shot_involvement_total": t["shot_involvement_total"],
+
+            "median_passes_in_shot_sequences": med(t["passes_in_shot_seqs"]),
+            "median_passes_in_no_shot_sequences": med(t["passes_in_no_shot_seqs"]),
+            "median_turnovers_in_shot_sequences": med(t["turnovers_in_shot_seqs"]),
+            "median_turnovers_in_no_shot_sequences": med(t["turnovers_in_no_shot_seqs"]),
+        }
+
+    summary = {
+        "artifact": "sequence_efficiency_v1",
+        "input_rows_n": len(rows),
+        "usable_rows_n": usable,
+        "team_summary": team_summary,
+        "sanity": {
+            "total_shot_actual_from_rows": total_shots,
+            "total_shot_actual_from_team_sum": sum(v["shot_actual_total"] for v in team_summary.values()),
+            "ok": total_shots == sum(v["shot_actual_total"] for v in team_summary.values())
+        },
+        "note": "shot_actual strict=Isabetli Sut + Isabetsiz Sutlar. shot_involvement is context marker, not a shot."
+    }
+
+    out_dir = Path.home() / "hpfa_runtime" / "metric_out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"sequence_efficiency_v1__{tag}.summary.json"
+    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("=== SEQUENCE EFFICIENCY OK ===")
+    print(f"output={out_path}")
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v2.py : first 180 lines ---
+#!/usr/bin/env python3
+import json, sys, statistics
+from pathlib import Path
+
+def read_jsonl(path: Path):
+    if not path.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing input: {path}")
+    out = []
+    with path.open("r", encoding="utf-8") as f:
+        for i, line in enumerate(f, 1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except Exception as e:
+                raise SystemExit(f"[FAIL-CLOSED] invalid json at line {i}: {e}")
+            if not isinstance(obj, dict):
+                raise SystemExit(f"[FAIL-CLOSED] line {i} is not an object")
+            out.append(obj)
+    if not out:
+        raise SystemExit("[FAIL-CLOSED] empty jsonl")
+    return out
+
+def as_int(v, name):
+    try:
+        return int(v)
+    except Exception:
+        raise SystemExit(f"[FAIL-CLOSED] {name} not int: {v!r}")
+
+def med(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+def pctl(xs, q):
+    xs = sorted([x for x in xs if x is not None])
+    if not xs:
+        return None
+    if q <= 0:
+        return float(xs[0])
+    if q >= 100:
+        return float(xs[-1])
+    k = (len(xs) - 1) * (q / 100.0)
+    f = int(k)
+    c = min(f + 1, len(xs) - 1)
+    if f == c:
+        return float(xs[f])
+    return float(xs[f] + (xs[c] - xs[f]) * (k - f))
+
+def main():
+    if len(sys.argv) != 3:
+        print("Usage: hp_engine_sequence_efficiency_v2.py <sequence_rows_jsonl> <out_tag>")
+        raise SystemExit(2)
+
+    in_jsonl = Path(sys.argv[1])
+    tag = str(sys.argv[2]).strip()
+    if not tag:
+        raise SystemExit("[FAIL-CLOSED] out_tag empty")
+
+    rows = read_jsonl(in_jsonl)
+
+    need = [
+        "team","sequence_id","pass_events_n","shot_actual_events_n",
+        "shot_involvement_events_n","turnover_events_n","duration_s"
+    ]
+
+    teams = {}
+    usable = 0
+    total_shots = 0
+
+    for r in rows:
+        for k in need:
+            if k not in r:
+                raise SystemExit(f"[FAIL-CLOSED] missing field '{k}' in a row")
+
+        team = str(r["team"]).strip()
+        if team == "" or team.lower() in ("nan","none","null"):
+            continue
+
+        passes = as_int(r["pass_events_n"], "pass_events_n")
+        shots = as_int(r["shot_actual_events_n"], "shot_actual_events_n")
+        turns = as_int(r["turnover_events_n"], "turnover_events_n")
+        invol = as_int(r["shot_involvement_events_n"], "shot_involvement_events_n")
+
+        usable += 1
+        total_shots += shots
+
+        t = teams.setdefault(team, {
+            "sequences_n": 0,
+            "shot_sequences_n": 0,
+            "no_shot_sequences_n": 0,
+
+            "pass0_sequences_n": 0,
+            "pass_ge1_sequences_n": 0,
+
+            "passes_in_shot_seqs": [],
+            "passes_in_no_shot_seqs": [],
+            "passes_in_shot_seqs_nonzero": [],
+            "passes_in_no_shot_seqs_nonzero": [],
+
+            "turnovers_in_shot_seqs": [],
+            "turnovers_in_no_shot_seqs": [],
+
+            "shot_actual_total": 0,
+            "shot_involvement_total": 0,
+        })
+
+        t["sequences_n"] += 1
+        t["shot_actual_total"] += shots
+        t["shot_involvement_total"] += invol
+
+        if passes == 0:
+            t["pass0_sequences_n"] += 1
+        else:
+            t["pass_ge1_sequences_n"] += 1
+
+        if shots > 0:
+            t["shot_sequences_n"] += 1
+            t["passes_in_shot_seqs"].append(passes)
+            t["turnovers_in_shot_seqs"].append(turns)
+            if passes > 0:
+                t["passes_in_shot_seqs_nonzero"].append(passes)
+        else:
+            t["no_shot_sequences_n"] += 1
+            t["passes_in_no_shot_seqs"].append(passes)
+            t["turnovers_in_no_shot_seqs"].append(turns)
+            if passes > 0:
+                t["passes_in_no_shot_seqs_nonzero"].append(passes)
+
+    if not teams:
+        raise SystemExit("[FAIL-CLOSED] no team rows after filtering")
+
+    team_summary = {}
+    for team, t in teams.items():
+        seq = t["sequences_n"]
+        shot_seq = t["shot_sequences_n"]
+        share_shot = (100.0 * shot_seq / seq) if seq > 0 else None
+
+        pass_ge1 = t["pass_ge1_sequences_n"]
+        share_pass_ge1 = (100.0 * pass_ge1 / seq) if seq > 0 else None
+
+        team_summary[team] = {
+            "sequences_n": seq,
+            "shot_sequences_n": shot_seq,
+            "no_shot_sequences_n": t["no_shot_sequences_n"],
+            "shot_sequence_share_pct": share_shot,
+
+            "pass0_sequences_n": t["pass0_sequences_n"],
+            "pass_ge1_sequences_n": pass_ge1,
+            "pass_ge1_sequence_share_pct": share_pass_ge1,
+
+            "shot_actual_total": t["shot_actual_total"],
+            "shot_involvement_total": t["shot_involvement_total"],
+
+            # klasik median (çoğu zaman 0 kalır)
+            "median_passes_in_shot_sequences": med(t["passes_in_shot_seqs"]),
+            "median_passes_in_no_shot_sequences": med(t["passes_in_no_shot_seqs"]),
+
+            # anlatı için asıl değer: nonzero koşullu median
+            "median_passes_in_shot_sequences_cond_nonzero": med(t["passes_in_shot_seqs_nonzero"]),
+            "median_passes_in_no_shot_sequences_cond_nonzero": med(t["passes_in_no_shot_seqs_nonzero"]),
+
+            # kuyruk: p75
+            "p75_passes_in_shot_sequences": pctl(t["passes_in_shot_seqs"], 75),
+            "p75_passes_in_no_shot_sequences": pctl(t["passes_in_no_shot_seqs"], 75),
+
+            "median_turnovers_in_shot_sequences": med(t["turnovers_in_shot_seqs"]),
+            "median_turnovers_in_no_shot_sequences": med(t["turnovers_in_no_shot_seqs"]),
+        }
+
+    sanity_sum = sum(v["shot_actual_total"] for v in team_summary.values())
+    summary = {
+        "artifact": "sequence_efficiency_v2",
+        "input_rows_n": len(rows),
+        "usable_rows_n": usable,
+        "team_summary": team_summary,
+        "sanity": {
+            "total_shot_actual_from_rows": total_shots,
+            "total_shot_actual_from_team_sum": sanity_sum,
+            "ok": total_shots == sanity_sum
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_summary_v1.py : first 180 lines ---
+#!/usr/bin/env python3
+import json, re, sys
+from pathlib import Path
+
+TR_MAP = {
+    ord("ç"): "c", ord("ğ"): "g", ord("ı"): "i", ord("İ"): "I", ord("ö"): "o", ord("ş"): "s", ord("ü"): "u",
+    ord("â"): "a", ord("î"): "i", ord("û"): "u",
+    ord("Ç"): "C", ord("Ğ"): "G", ord("Ö"): "O", ord("Ş"): "S", ord("Ü"): "U",
+    ord("Â"): "A", ord("Î"): "I", ord("Û"): "U",
+}
+
+def slug(s: str) -> str:
+    s = str(s).strip().translate(TR_MAP).lower()
+    return re.sub(r"[^a-z0-9]+", "_", s).strip("_")
+
+def norm_team(x) -> str:
+    t = str(x).replace("\r", "").strip()
+    if t.lower() in ("nan", "none", "null", ""):
+        return ""
+    return t
+
+def load_actions_registry():
+    p = Path.home() / "hpfa_runtime" / "registry" / "actions.json"
+    if not p.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing actions registry: {p}")
+    reg = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(reg, dict):
+        raise SystemExit("[FAIL-CLOSED] actions registry invalid JSON object")
+    reg.pop("_meta", None)
+    return reg
+
+def read_events(csv_path: Path):
+    import pandas as pd
+    try:
+        df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8")
+    except UnicodeDecodeError:
+        df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8", errors="replace")
+
+    if df.shape[1] == 1 and isinstance(df.columns[0], str) and ";" in df.columns[0]:
+        df = pd.read_csv(csv_path, sep=";", engine="python", encoding="utf-8")
+
+    df.columns = [str(c).replace("\r", "").strip() for c in df.columns]
+    return df
+
+def to_float_series(s):
+    return (
+        s.astype(str)
+         .str.replace("\r", "", regex=False)
+         .str.replace(",", ".", regex=False)
+         .astype(float)
+    )
+
+def sanitize_tag(x: str) -> str:
+    # fail-closed: allow only [a-z0-9_-], max 40 chars
+    x = str(x).strip()
+    x = re.sub(r"[^A-Za-z0-9_-]+", "_", x).strip("_")
+    x = x[:40]
+    if x == "":
+        raise SystemExit("[FAIL-CLOSED] out_tag empty after sanitize")
+    return x
+
+def main():
+    if len(sys.argv) != 4:
+        print("Usage: hp_engine_sequence_summary_v1.py <event_csv> <sequences_jsonl> <out_tag>")
+        raise SystemExit(2)
+
+    event_csv = Path(sys.argv[1])
+    seq_jsonl = Path(sys.argv[2])
+    out_tag = sanitize_tag(sys.argv[3])
+
+    if not event_csv.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing event_csv: {event_csv}")
+    if not seq_jsonl.exists():
+        raise SystemExit(f"[FAIL-CLOSED] missing sequences_jsonl: {seq_jsonl}")
+
+    reg = load_actions_registry()
+    df = read_events(event_csv)
+
+    cols = {c.lower(): c for c in df.columns}
+    need = ["id", "start", "end", "team", "action"]
+    miss = [c for c in need if c not in cols]
+    if miss:
+        raise SystemExit(f"[FAIL-CLOSED] missing columns: {miss}. got={list(df.columns)}")
+
+    id_col, start_col, end_col = cols["id"], cols["start"], cols["end"]
+    team_col, action_col = cols["team"], cols["action"]
+
+    try:
+        df["_t0"] = to_float_series(df[start_col])
+        df["_t1"] = to_float_series(df[end_col])
+    except Exception:
+        raise SystemExit("[FAIL-CLOSED] start/end not numeric (even after comma->dot).")
+
+    df["_team"] = df[team_col].map(norm_team)
+    df["_action"] = df[action_col].astype(str).str.replace("\r", "", regex=False).str.strip()
+    df["_aid"] = df["_action"].map(slug)
+
+    def get_field(aid, field, default="unknown"):
+        v = reg.get(aid)
+        if not isinstance(v, dict):
+            return default
+        return v.get(field, default)
+
+    df["_group"] = df["_aid"].map(lambda x: get_field(x, "group"))
+    df["_outcome"] = df["_aid"].map(lambda x: get_field(x, "outcome_layer"))
+
+    # proxies
+    df["_is_pass"] = (df["_group"] == "pass")
+    df["_is_pass_fail"] = (df["_group"] == "pass") & (df["_outcome"] == "fail")
+    df["_is_turnover"] = (df["_group"] == "turnover") | df["_is_pass_fail"]
+    df["_is_shot_actual"] = (df["_group"] == "shot_actual")
+    df["_is_shot_involvement"] = (df["_group"] == "shot_ending_involvement")
+
+    try:
+        df["_eid"] = df[id_col].astype(int)
+    except Exception:
+        raise SystemExit("[FAIL-CLOSED] ID column not int-castable.")
+
+    keep_cols = ["_eid","_team","_t0","_t1","_is_pass","_is_pass_fail","_is_turnover","_is_shot_actual","_is_shot_involvement"]
+    row_by_eid = {int(r["_eid"]): r for r in df[keep_cols].to_dict("records")}
+
+    # read sequences
+    seqs = []
+    with seq_jsonl.open("r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                seqs.append(json.loads(line))
+    if not seqs:
+        raise SystemExit("[FAIL-CLOSED] sequences file empty")
+
+    out_rows = []
+    team_agg = {}
+
+    for s in seqs:
+        eids = s.get("event_ids", [])
+        team = norm_team(s.get("team", ""))
+        if team == "":
+            continue
+
+        t0 = float(s.get("start", 0.0))
+        t1 = float(s.get("end", 0.0))
+        duration = max(0.0, t1 - t0)
+
+        pass_n = pass_fail_n = turnover_n = shot_actual_n = shot_invol_n = 0
+        missing_eids = 0
+
+        for eid in eids:
+            rr = row_by_eid.get(int(eid))
+            if rr is None:
+                missing_eids += 1
+                continue
+            pass_n += int(bool(rr["_is_pass"]))
+            pass_fail_n += int(bool(rr["_is_pass_fail"]))
+            turnover_n += int(bool(rr["_is_turnover"]))
+            shot_actual_n += int(bool(rr["_is_shot_actual"]))
+            shot_invol_n += int(bool(rr["_is_shot_involvement"]))
+
+        rec = {
+            "sequence_id": int(s.get("sequence_id")),
+            "team": team,
+            "start": t0,
+            "end": t1,
+            "duration_s": duration,
+            "event_count": int(s.get("event_count", len(eids))),
+            "pass_events_n": pass_n,
+            "pass_fail_events_n": pass_fail_n,
+            "turnover_events_n": turnover_n,
+            "shot_actual_events_n": shot_actual_n,
+            "shot_involvement_events_n": shot_invol_n,
+            "missing_event_ids_n": missing_eids,
+        }
+        out_rows.append(rec)
+
+        ta = team_agg.setdefault(team, {
+            "sequences_n": 0, "events_n": 0,
+            "pass_events_n": 0, "pass_fail_events_n": 0,
+            "turnover_events_n": 0,
+            "shot_actual_events_n": 0, "shot_involvement_events_n": 0,
+            "duration_s": 0.0,
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_patch_sequence_truth_reconcile_v2.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+FILE="$HOME/hpfa/tools/hp_sequence_truth_reconcile_v1.py"
+[ -f "$FILE" ] || { echo "BLOCK: missing file -> $FILE" 1>&2; exit 2; }
+
+cp -f "$FILE" "$FILE.bak.$(date +%Y%m%d_%H%M%S)"
+
+python - "$FILE" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+src = path.read_text(encoding="utf-8")
+
+src = src.replace(
+'''seq_passes = num(metrics.get("passes_total"))
+seq_shots = num(metrics.get("shots_total"))
+seq_events = num(metrics.get("events_total"))
+seq_sequences = num(metrics.get("sequences_total"))''',
+'''seq_passes = num(metrics.get("passes_total"))
+seq_shots = num(metrics.get("shots_total"))
+
+seq_events = metrics.get("events_total", None)
+seq_sequences = metrics.get("sequences_total", None)'''
+)
+
+src = src.replace(
+'''    "sequence_context": {
+        "events_total": seq_events,
+        "sequences_total": seq_sequences,
+        "passes_total": seq_passes,
+        "shots_total": seq_shots
+    },''',
+'''    "sequence_context": {
+        "events_total": seq_events,
+        "sequences_total": seq_sequences,
+        "passes_total": seq_passes,
+        "shots_total": seq_shots
+    },'''
+)
+
+path.write_text(src, encoding="utf-8")
+print(f"OK: patched={path}")
+print("OK: patch_sequence_truth_reconcile_v2_pass")
+PY
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_run_sequence_v1.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+[ -f "$HOME/hpfa/tools/hp_paths_env_v1.sh" ] && source "$HOME/hpfa/tools/hp_paths_env_v1.sh"
+
+MATCH_ID="${1:-}"
+SRC_CSV="${2:-}"
+
+[ -n "$MATCH_ID" ] || { echo "BLOCK: usage: hp_run_sequence_v1.sh <MATCH_ID> <CANONICAL_CSV>" 1>&2; exit 2; }
+[ -n "$SRC_CSV" ] || { echo "BLOCK: missing canonical csv" 1>&2; exit 2; }
+
+bash "$HOME/hpfa/tools/sequence/hp_sequence_segmenter_v1.sh" "$MATCH_ID" "$SRC_CSV"
+
+OUT_DIR="$HP_L2/$MATCH_ID"
+echo "OK: preview_sequences"
+sed -n '1,40p' "$OUT_DIR/sequences.csv"
+echo "OK: preview_report"
+sed -n '1,80p' "$OUT_DIR/sequence_report.json"
+echo "OK: hp_run_sequence_v1_pass"
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_engine_v2.py : first 180 lines ---
+import json, sys, math, time
+
+MID = sys.argv[1]
+INP = sys.argv[2]
+OUT = sys.argv[3]
+
+BREAK_TYPES = {
+    "shot","foul","out","offside","corner","throw_in","goal_kick","free_kick","penalty",
+    "kick_off","half_end","full_end"
+}
+
+def block(msg):
+    print("BLOCK:", msg)
+    raise SystemExit(2)
+
+def norm_type(ev):
+    t = (ev.get("event_type") or ev.get("type") or ev.get("action") or "").strip().lower()
+    return t
+
+def norm_team(ev):
+    return (ev.get("team_id") or ev.get("team") or "").strip()
+
+def fnum(x):
+    if x is None: return None
+    s = str(x).strip()
+    if s == "": return None
+    try: return float(s)
+    except: return None
+
+def xy(ev):
+    x = fnum(ev.get("x"))
+    y = fnum(ev.get("y"))
+    return x, y
+
+def ts(ev):
+    # timestamp could be numeric or string; keep raw + float if possible
+    v = ev.get("timestamp")
+    if v is None: return None
+    try: return float(str(v).strip())
+    except: return None
+
+def is_break(ev):
+    t = norm_type(ev)
+    if t in BREAK_TYPES:
+        return True
+    # defensive clearance heuristic if qualifiers contain something like "clear" / "clearance"
+    q = ev.get("qualifiers") or {}
+    qtxt = json.dumps(q, ensure_ascii=False).lower()
+    if t == "pass" and ("clear" in qtxt or "clearance" in qtxt):
+        return True
+    return False
+
+def zone_id(x, y, gx=6, gy=4):
+    # 0..100 => grid zones (gx*gy). If missing, return -1
+    if x is None or y is None: return -1
+    if not (0.0 <= x <= 100.0 and 0.0 <= y <= 100.0): return -1
+    ix = min(gx-1, int((x/100.0)*gx))
+    iy = min(gy-1, int((y/100.0)*gy))
+    return iy*gx + ix
+
+def progression(seq):
+    # simple progression: end_x - start_x (team-agnostic; later invert for away if needed)
+    xs = [xy(e)[0] for e in seq]
+    xs = [v for v in xs if v is not None]
+    if len(xs) < 2: return 0.0
+    return float(xs[-1] - xs[0])
+
+def duration(seq):
+    ts_list = [ts(e) for e in seq]
+    ts_list = [v for v in ts_list if v is not None]
+    if len(ts_list) < 2: return 0.0
+    return float(max(ts_list) - min(ts_list))
+
+def summarize(seq, sid):
+    team = norm_team(seq[0])
+    types = [norm_type(e) for e in seq]
+    passes = sum(1 for t in types if t == "pass")
+    shots = sum(1 for t in types if t == "shot")
+    duels = sum(1 for t in types if t == "duel")
+    prog = progression(seq)
+    dur = duration(seq)
+
+    x0,y0 = xy(seq[0]); x1,y1 = xy(seq[-1])
+    z0 = zone_id(x0,y0); z1 = zone_id(x1,y1)
+
+    # coarse classification (v1): refine later with triggers
+    if shots > 0 and prog > 15:
+        stype = "attack_to_shot"
+    elif prog > 20 and dur < 12:
+        stype = "direct_attack"
+    elif passes >= 4 and dur >= 10:
+        stype = "sustained_possession"
+    elif duels >= 2 and dur < 8:
+        stype = "contested_phase"
+    else:
+        stype = "build_up_or_recycle"
+
+    return {
+        "sequence_id": sid,
+        "match_id": MID,
+        "team_id": team,
+        "start_event_id": seq[0].get("event_id"),
+        "end_event_id": seq[-1].get("event_id"),
+        "event_count": len(seq),
+        "duration": round(dur, 3),
+        "passes": passes,
+        "shots": shots,
+        "progression_x": round(prog, 3),
+        "start_zone": z0,
+        "end_zone": z1,
+        "sequence_type": stype
+    }
+
+def main():
+    d = json.load(open(INP, "r", encoding="utf-8"))
+    events = d.get("events")
+    if not isinstance(events, list) or len(events) == 0:
+        block("canonical input has no events[]")
+
+    sequences = []
+    cur = []
+    cur_team = None
+    sid = 0
+
+    for ev in events:
+        team = norm_team(ev)
+        if cur_team is None:
+            cur_team = team
+
+        # boundary on possession change
+        if team != cur_team and len(cur) > 0:
+            sequences.append(cur)
+            cur = []
+            cur_team = team
+
+        cur.append(ev)
+
+        # boundary on break event
+        if is_break(ev) and len(cur) > 0:
+            sequences.append(cur)
+            cur = []
+            cur_team = None
+
+    if len(cur) > 0:
+        sequences.append(cur)
+
+    out = {
+        "schema": "HPFA_SEQUENCE_MODEL_V2",
+        "mid": MID,
+        "source": INP,
+        "created_at_unix": int(time.time()),
+        "stats": {
+            "events_in": len(events),
+            "sequences_out": len(sequences)
+        },
+        "sequences": [summarize(seq, i+1) for i,seq in enumerate(sequences)]
+    }
+
+    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("OK: wrote", OUT)
+    print("OK: events_in=", len(events))
+    print("OK: sequences_out=", len(sequences))
+
+if __name__ == "__main__":
+    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_segmenter_v1.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+[ -f "$HOME/hpfa/tools/hp_paths_env_v1.sh" ] && source "$HOME/hpfa/tools/hp_paths_env_v1.sh"
+
+MATCH_ID="${1:-}"
+SRC_CSV="${2:-}"
+
+[ -n "$MATCH_ID" ] || { echo "BLOCK: usage: hp_sequence_segmenter_v1.sh <MATCH_ID> <CANONICAL_CSV>" 1>&2; exit 2; }
+[ -n "$SRC_CSV" ] || { echo "BLOCK: missing canonical csv path" 1>&2; exit 2; }
+[ -f "$SRC_CSV" ] || { echo "BLOCK: file not found -> $SRC_CSV" 1>&2; exit 2; }
+
+OUT_DIR="$HP_L2/$MATCH_ID"
+mkdir -p "$OUT_DIR"
+
+SORTED="$OUT_DIR/events.sorted.csv"
+ENRICHED="$OUT_DIR/events.enriched.csv"
+SEQ_CSV="$OUT_DIR/sequences.csv"
+SEQ_EVENTS="$OUT_DIR/sequence_events.csv"
+SEQ_REPORT="$OUT_DIR/sequence_report.json"
+SEQ_GATES="$OUT_DIR/sequence_gate_results.json"
+SEQ_AUDIT="$OUT_DIR/sequence_audit.log"
+
+EVENT_MAP="$HP_CONTRACTS/sequence/hpfa_event_class_map_v1.tsv"
+BOUNDARY_MAP="$HP_CONTRACTS/sequence/hpfa_boundary_lexicon_v1.tsv"
+
+[ -f "$EVENT_MAP" ] || { echo "BLOCK: missing event class map -> $EVENT_MAP" 1>&2; exit 2; }
+[ -f "$BOUNDARY_MAP" ] || { echo "BLOCK: missing boundary lexicon -> $BOUNDARY_MAP" 1>&2; exit 2; }
+
+echo "OK: match_id=$MATCH_ID" | tee "$SEQ_AUDIT"
+echo "OK: source=$SRC_CSV" | tee -a "$SEQ_AUDIT"
+
+# --- schema gate ---
+REQ_COLS="match_id,event_uid,period,t_start_sec,team_id,action,result,x,y,is_marker"
+
+python3 - "$SRC_CSV" "$SEQ_GATES" "$REQ_COLS" <<'PY'
+import csv, json, sys
+src, out_json, req = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
+with open(src, encoding="utf-8") as f:
+    r = csv.DictReader(f)
+    cols = r.fieldnames or []
+missing = [c for c in req if c not in cols]
+out = {
+    "status": "PASS" if not missing else "BLOCK",
+    "required_columns": req,
+    "present_columns": cols,
+    "missing_columns": missing
+}
+with open(out_json, "w", encoding="utf-8") as f:
+    json.dump(out, f, ensure_ascii=False, indent=2)
+print(out["status"])
+if missing:
+    raise SystemExit(2)
+PY
+
+echo "OK: schema_gate=pass" | tee -a "$SEQ_AUDIT"
+
+# --- sort canonical events deterministically ---
+python3 - "$SRC_CSV" "$SORTED" <<'PY'
+import csv, sys
+src, dst = sys.argv[1], sys.argv[2]
+
+def keyfn(r):
+    return (
+        str(r.get("match_id","")),
+        int(float(r.get("period") or 0)),
+        float(r.get("t_start_sec") or 0),
+        str(r.get("event_uid",""))
+    )
+
+with open(src, encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+rows.sort(key=keyfn)
+
+with open(dst, "w", encoding="utf-8", newline="") as f:
+    w = csv.DictWriter(f, fieldnames=rows[0].keys())
+    w.writeheader()
+    w.writerows(rows)
+PY
+
+echo "OK: sorted=$SORTED" | tee -a "$SEQ_AUDIT"
+
+# --- enrich with event_class + boundary_type ---
+python3 - "$SORTED" "$ENRICHED" "$EVENT_MAP" "$BOUNDARY_MAP" <<'PY'
+import csv, sys
+
+src, dst, event_map_path, boundary_map_path = sys.argv[1:5]
+
+event_class = {}
+with open(event_map_path, encoding="utf-8") as f:
+    r = csv.DictReader(f, delimiter="\t")
+    for row in r:
+        event_class[row["action"]] = row["event_class"]
+
+boundary_map = {}
+with open(boundary_map_path, encoding="utf-8") as f:
+    r = csv.DictReader(f, delimiter="\t")
+    for row in r:
+        boundary_map[row["action"]] = (row["boundary_type"], row["reason"])
+
+with open(src, encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+
+fieldnames = list(rows[0].keys()) + ["event_class", "boundary_type", "boundary_reason"]
+
+for row in rows:
+    act = row.get("action", "unknown")
+    row["event_class"] = event_class.get(act, "unknown")
+    bt, br = boundary_map.get(act, ("none", ""))
+    row["boundary_type"] = bt
+    row["boundary_reason"] = br
+
+with open(dst, "w", encoding="utf-8", newline="") as f:
+    w = csv.DictWriter(f, fieldnames=fieldnames)
+    w.writeheader()
+    w.writerows(rows)
+PY
+
+echo "OK: enriched=$ENRICHED" | tee -a "$SEQ_AUDIT"
+
+# --- sequence segmentation skeleton ---
+python3 - "$ENRICHED" "$SEQ_CSV" "$SEQ_EVENTS" <<'PY'
+import csv, sys, math
+
+src, seq_csv, seq_events_csv = sys.argv[1:4]
+
+def zone_of(x, y):
+    try:
+        x = float(x); y = float(y)
+    except:
+        return "UNK"
+    x_bin = min(5, max(0, int(x // (105/6))))
+    y_bin = min(3, max(0, int(y // (68/4))))
+    return f"Z{x_bin}{y_bin}"
+
+def f(v, default=0.0):
+    try:
+        return float(v)
+    except:
+        return default
+
+rows = list(csv.DictReader(open(src, encoding="utf-8")))
+if not rows:
+    raise SystemExit("BLOCK: no rows")
+
+seqs = []
+seq_events = []
+
+current = None
+seq_num = 0
+
+def start_new(row, reason):
+    global seq_num
+    seq_num += 1
+    return {
+        "sequence_id": f"seq_{seq_num:06d}",
+        "match_id": row["match_id"],
+        "team_id": row["team_id"],
+        "period": row["period"],
+        "start_event_uid": row["event_uid"],
+        "end_event_uid": row["event_uid"],
+        "start_time": f(row["t_start_sec"]),
+        "end_time": f(row["t_start_sec"]),
+        "event_count": 0,
+        "pass_count": 0,
+        "carry_count": 0,
+        "start_x": f(row["x"]),
+        "start_y": f(row["y"]),
+        "end_x": f(row["x"]),
+        "end_y": f(row["y"]),
+        "start_zone": zone_of(row["x"], row["y"]),
+        "end_zone": zone_of(row["x"], row["y"]),
+        "start_reason": reason,
+        "end_reason": "",
+        "terminal_result": "",
+        "is_restart_sequence": "true" if row.get("boundary_type") == "restart" else "false",
+    }
+
+def finalize(cur, reason):
+    cur["end_reason"] = reason
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_truth_reconcile_v1.py : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/env python3
+import os
+import sys
+import json
+from pathlib import Path
+
+if len(sys.argv) < 2:
+    print("BLOCK: usage: hp_sequence_truth_reconcile_v1.py <EVENT_MID>", file=sys.stderr)
+    raise SystemExit(2)
+
+MID = sys.argv[1].strip()
+HOME = Path.home()
+
+HP_OUTPUT = Path((os.environ.get("HP_OUTPUT") or (HOME / "hpfa" / "09_OUTPUT")).strip())
+OUT_DIR = HP_OUTPUT / MID
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+metrics_path = OUT_DIR / "metrics.json"
+sem_candidates = [
+    OUT_DIR / "semantic_metrics.v2.cleaned.json",
+    OUT_DIR / "semantic_metrics.cleaned.json",
+    OUT_DIR / "semantic_metrics.v2.json",
+    OUT_DIR / "semantic_metrics.json",
+]
+
+sem_path = None
+for p in sem_candidates:
+    if p.is_file():
+        sem_path = p
+        break
+
+if not metrics_path.is_file():
+    print(f"BLOCK: missing metrics.json -> {metrics_path}", file=sys.stderr)
+    raise SystemExit(2)
+
+if not sem_path:
+    print("BLOCK: semantic metrics json not found", file=sys.stderr)
+    raise SystemExit(2)
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"BLOCK: failed to read json -> {path} :: {e}", file=sys.stderr)
+        raise SystemExit(2)
+
+def num(v):
+    try:
+        return float(v)
+    except Exception:
+        return 0.0
+
+def diff_ratio(a, b):
+    hi = max(abs(a), abs(b), 1.0)
+    return round(abs(a - b) / hi, 4)
+
+def status_from_pair(seq_v, sem_v):
+    # fail-closed mantık: semantic var, sequence 0 ise kritik
+    if sem_v > 0 and seq_v == 0:
+        return "critical"
+    r = diff_ratio(seq_v, sem_v)
+    if r <= 0.10:
+        return "ok"
+    if r <= 0.35:
+        return "warn"
+    return "critical"
+
+metrics = load_json(metrics_path)
+sem = load_json(sem_path)
+
+seq_passes = num(metrics.get("passes_total"))
+seq_shots = num(metrics.get("shots_total"))
+
+seq_events = metrics.get("events_total", None)
+seq_sequences = metrics.get("sequences_total", None)
+
+sem_passes = num(sem.get("passes_total_sem"))
+sem_shots = num(sem.get("shots_total_sem"))
+sem_turnovers = num(sem.get("turnovers_sem"))
+sem_recoveries = num(sem.get("recoveries_sem"))
+sem_progressive = num(sem.get("progressive_passes_sem"))
+
+checks = []
+
+checks.append({
+    "metric": "passes_total",
+    "sequence_value": seq_passes,
+    "semantic_value": sem_passes,
+    "abs_diff": round(abs(seq_passes - sem_passes), 2),
+    "diff_ratio": diff_ratio(seq_passes, sem_passes),
+    "status": status_from_pair(seq_passes, sem_passes),
+    "reason": "semantic layer pas görüyor ama sequence-first katman pas sayamıyorsa üst metrik omurgası eksiktir"
+})
+
+checks.append({
+    "metric": "shots_total",
+    "sequence_value": seq_shots,
+    "semantic_value": sem_shots,
+    "abs_diff": round(abs(seq_shots - sem_shots), 2),
+    "diff_ratio": diff_ratio(seq_shots, sem_shots),
+    "status": status_from_pair(seq_shots, sem_shots),
+    "reason": "semantic layer şut görüyor ama sequence-first katman şut sayamıyorsa aksiyon sınıflaması eksiktir"
+})
+
+overall = "ok"
+if any(c["status"] == "critical" for c in checks):
+    overall = "critical"
+elif any(c["status"] == "warn" for c in checks):
+    overall = "warn"
+
+summary_lines = []
+if overall == "ok":
+    summary_lines.append("Sequence-first ve semantic truth arasında kritik çelişki yok.")
+elif overall == "warn":
+    summary_lines.append("Sequence-first ve semantic truth arasında orta düzey fark var; yorum dikkatli okunmalı.")
+else:
+    summary_lines.append("Sequence-first ve semantic truth arasında kritik uyumsuzluk var; üst rapor omurgası tam güvenilir değil.")
+
+if sem_passes > 0 and seq_passes == 0:
+    summary_lines.append("passes_total metriği sequence-first katmanda 0 kaldığı için build-up ve circulation üst katmanı eksik çalışıyor.")
+if sem_shots > 0 and seq_shots == 0:
+    summary_lines.append("shots_total metriği sequence-first katmanda 0 kaldığı için tehdit/bitiricilik üst katmanı eksik çalışıyor.")
+
+out = {
+    "mid": MID,
+    "overall_status": overall,
+    "sequence_metrics_source": str(metrics_path),
+    "semantic_metrics_source": str(sem_path),
+    "sequence_context": {
+        "events_total": seq_events,
+        "sequences_total": seq_sequences,
+        "passes_total": seq_passes,
+        "shots_total": seq_shots
+    },
+    "semantic_context": {
+        "passes_total_sem": sem_passes,
+        "shots_total_sem": sem_shots,
+        "turnovers_sem": sem_turnovers,
+        "recoveries_sem": sem_recoveries,
+        "progressive_passes_sem": sem_progressive
+    },
+    "checks": checks,
+    "summary": summary_lines,
+    "recommended_action": (
+        "canonical event -> metrics.json hattında pass/shot action mapping onarılmalı"
+        if overall == "critical" else
+        "sequence metric engine ile semantic mapping alanları karşılaştırılmalı"
+    )
+}
+
+out_path = OUT_DIR / "consistency_report.json"
+out_path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+print(f"OK: out={out_path}")
+print(f"OK: overall_status={overall}")
+print(f"OK: checks={len(checks)}")
+print("OK: sequence_truth_reconcile_pass")
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession.py : first 180 lines ---
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional, Dict, Any, List
+
+
+# -----------------------------
+# Canonical Enums
+# -----------------------------
+class PossessionState(str, Enum):
+    NO_POSSESSION = "NO_POSSESSION"
+    CONTROLLED = "CONTROLLED"
+    CONTESTED = "CONTESTED"
+    DEAD_BALL = "DEAD_BALL"
+    UNVALIDATED = "UNVALIDATED"
+
+
+class EpistemicStatus(str, Enum):
+    VALID = "VALID"
+    UNVALIDATED = "UNVALIDATED"
+    INCONCLUSIVE = "INCONCLUSIVE"
+    FALSIFIED = "FALSIFIED"
+
+
+class EventType(str, Enum):
+    RESTART = "RESTART"
+    PASS = "PASS"
+    SHOT = "SHOT"
+    INTERCEPTION = "INTERCEPTION"
+    TACKLE = "TACKLE"
+    OUT = "OUT"
+    FOUL = "FOUL"
+    OFFSIDE = "OFFSIDE"
+    UNKNOWN = "UNKNOWN"
+
+
+# SHOT outcomes (canonical)
+class ShotOutcome(str, Enum):
+    GOAL = "GOAL"
+    SAVED = "SAVED"
+    OFF_TARGET = "OFF_TARGET"
+    UNKNOWN = "UNKNOWN"
+
+
+# PASS / other outcomes (canonical)
+class Outcome(str, Enum):
+    SUCCESS = "SUCCESS"
+    FAIL = "FAIL"
+    UNKNOWN = "UNKNOWN"
+
+
+@dataclass
+class CanonEvent:
+    """
+    Minimal canonical event representation for possession engine.
+
+    Required for fail-closed identity:
+      - player_id (int|None)
+      - team_id   (int|None)
+
+    Required for state machine:
+      - event_type (EventType)
+      - outcome (Outcome) or shot_outcome (ShotOutcome) for SHOT
+      - qualifiers: provider-specific flags -> normalized keys
+          * GK_HOLDS (bool) (only meaningful for SHOT SAVED)
+          * WON_BALL (bool) (for TACKLE)
+          * WINNER_TEAM_ID (int) (for INTERCEPTION, optional)
+    """
+    event_id: str
+    team_id: Optional[int]
+    player_id: Optional[int]
+    event_type: EventType
+
+    # General outcome
+    outcome: Outcome = Outcome.UNKNOWN
+
+    # Shot-specific outcome
+    shot_outcome: ShotOutcome = ShotOutcome.UNKNOWN
+
+    qualifiers: Dict[str, Any] = field(default_factory=dict)
+
+    # Epistemic status comes from upstream validator
+    epistemic: EpistemicStatus = EpistemicStatus.VALID
+
+
+@dataclass
+class PossessionFrame:
+    event_id: str
+    state_before: PossessionState
+    state_after: PossessionState
+
+    possession_id_before: Optional[int]
+    possession_id_after: Optional[int]
+
+    possessing_team_before: Optional[int]
+    possessing_team_after: Optional[int]
+
+    flags: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class PossessionEngine:
+    """
+    HPFA Possession State Machine v0.1 (fail-closed)
+
+    Key invariants:
+      - Identity missing => UNVALIDATED, possession_id=NULL, excluded from downstream
+      - UNKNOWN/MISSING event => UNVALIDATED, possession_id=NULL
+      - CONTESTED unresolved => contested_count increases; does not auto-end
+    """
+    scramble_timeout_events: int = 5
+
+    # Runtime state
+    state: PossessionState = PossessionState.NO_POSSESSION
+    possession_id: Optional[int] = None
+    possessing_team_id: Optional[int] = None
+    contested_count: int = 0
+
+    def _new_possession(self, team_id: Optional[int]) -> None:
+        if team_id is None:
+            # fail-closed: cannot assign possession without team
+            self.possession_id = None
+            self.possessing_team_id = None
+            return
+        self.possession_id = 1 if self.possession_id is None else (self.possession_id + 1)
+        self.possessing_team_id = team_id
+        self.contested_count = 0
+
+    def step(self, ev: CanonEvent) -> PossessionFrame:
+        sb = self.state
+        pid_b = self.possession_id
+        team_b = self.possessing_team_id
+
+        flags: Dict[str, Any] = {}
+
+        # -----------------------------
+        # FAIL-CLOSED: Identity gate
+        # -----------------------------
+        if ev.player_id is None or ev.team_id is None:
+            self.state = PossessionState.UNVALIDATED
+            self.possession_id = None
+            self.possessing_team_id = None
+            flags["fail_closed"] = "MISSING_IDENTITY"
+            return PossessionFrame(
+                event_id=ev.event_id,
+                state_before=sb,
+                state_after=self.state,
+                possession_id_before=pid_b,
+                possession_id_after=self.possession_id,
+                possessing_team_before=team_b,
+                possessing_team_after=self.possessing_team_id,
+                flags=flags,
+            )
+
+        # -----------------------------
+        # FAIL-CLOSED: Epistemic gate
+        # -----------------------------
+        # If upstream marked UNVALIDATED/FALSIFIED, we do not propagate possession.
+        if ev.epistemic in (EpistemicStatus.UNVALIDATED, EpistemicStatus.FALSIFIED):
+            self.state = PossessionState.UNVALIDATED
+            self.possession_id = None
+            self.possessing_team_id = None
+            flags["fail_closed"] = f"EPISTEMIC_{ev.epistemic}"
+            return PossessionFrame(
+                event_id=ev.event_id,
+                state_before=sb,
+                state_after=self.state,
+                possession_id_before=pid_b,
+                possession_id_after=self.possession_id,
+                possessing_team_before=team_b,
+                possessing_team_after=self.possessing_team_id,
+                flags=flags,
+            )
+
+        # -----------------------------
+        # UNKNOWN/MISSING event_type
+        # -----------------------------
+        if ev.event_type == EventType.UNKNOWN:
+            self.state = PossessionState.UNVALIDATED
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession_dv.py : first 180 lines ---
+from __future__ import annotations
+
+import csv
+import math
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Mapping, Tuple
+
+def _to_float(x: Any) -> float | None:
+    if x is None:
+        return None
+    if isinstance(x, (int, float)):
+        return float(x)
+    s = str(x).strip()
+    if not s:
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+def _to_int(x: Any) -> int | None:
+    if x is None:
+        return None
+    s = str(x).strip()
+    if not s:
+        return None
+    try:
+        return int(float(s))
+    except ValueError:
+        return None
+
+def _read_csv(path: Path) -> List[Dict[str, Any]]:
+    with path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+        r = csv.DictReader(f)
+        return [{k: v for k, v in row.items()} for row in r]
+
+def _write_csv(path: Path, rows: List[Dict[str, Any]], fieldnames: List[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
+        w.writeheader()
+        for row in rows:
+            w.writerow(row)
+
+def shannon_entropy(counts: Mapping[str, int]) -> float:
+    total = float(sum(counts.values()))
+    if total <= 0:
+        return 0.0
+    h = 0.0
+    for n in counts.values():
+        if n <= 0:
+            continue
+        p = float(n) / total
+        h -= p * math.log(p)
+    return h
+
+@dataclass(frozen=True)
+class SEQ04Inputs:
+    segmented_events_csv: Path
+    xt01_events_with_dv_csv: Path
+
+def summarize_possessions_dv(
+    segmented_events: Iterable[Mapping[str, Any]],
+    dv_events: Iterable[Mapping[str, Any]],
+) -> List[Dict[str, Any]]:
+    """
+    Join on event identity.
+    Practical join keys:
+      - Prefer ID if present in both.
+      - Fallback: (half,start,action,code,team,pos_x,pos_y) exact match.
+    """
+    # Build dv map
+    dv_by_id: Dict[str, Dict[str, Any]] = {}
+    dv_by_sig: Dict[Tuple[str, str, str, str, str, str, str], Dict[str, Any]] = {}
+
+    def sig(e: Mapping[str, Any]) -> Tuple[str, str, str, str, str, str, str]:
+        return (
+            (str(e.get("half") or "")).strip(),
+            (str(e.get("start") or "")).strip(),
+            (str(e.get("action") or "")).strip(),
+            (str(e.get("code") or "")).strip(),
+            (str(e.get("team") or "")).strip(),
+            (str(e.get("pos_x") or "")).strip(),
+            (str(e.get("pos_y") or "")).strip(),
+        )
+
+    for e in dv_events:
+        idv = (str(e.get("ID") or e.get("id") or "")).strip()
+        if idv:
+            dv_by_id[idv] = e
+        dv_by_sig[sig(e)] = e
+
+    # Aggregate per possession_id
+    acc: Dict[int, Dict[str, Any]] = {}
+    action_counts: Dict[int, Counter] = defaultdict(Counter)
+
+    for e in segmented_events:
+        pid = _to_int(e.get("possession_id"))
+        if pid is None:
+            continue
+
+        if pid not in acc:
+            acc[pid] = {
+                "possession_id": pid,
+                "half": (str(e.get("half") or "")).strip(),
+                "team": (str(e.get("team") or "")).strip(),
+                "n_events": 0,
+                "dv_sum_pos": 0.0,
+                "dv_sum_neg": 0.0,
+                "dv_net": 0.0,
+                "dv_abs": 0.0,
+                "dv_peak": None,
+                "dv_min": None,
+                "join_miss": 0,
+            }
+
+        a = acc[pid]
+        a["n_events"] += 1
+
+        # action entropy input
+        act = (str(e.get("action") or "")).strip()
+        if act:
+            action_counts[pid][act] += 1
+
+        # join to dv
+        key_id = (str(e.get("ID") or e.get("id") or "")).strip()
+        dvr = dv_by_id.get(key_id) if key_id else None
+        if dvr is None:
+            dvr = dv_by_sig.get(sig(e))
+
+        if dvr is None:
+            a["join_miss"] += 1
+            continue
+
+        dv = _to_float(dvr.get("dV"))
+        if dv is None:
+            a["join_miss"] += 1
+            continue
+
+        a["dv_net"] += dv
+        a["dv_abs"] += abs(dv)
+        if dv > 0:
+            a["dv_sum_pos"] += dv
+        elif dv < 0:
+            a["dv_sum_neg"] += dv
+
+        if a["dv_peak"] is None or dv > float(a["dv_peak"]):
+            a["dv_peak"] = dv
+        if a["dv_min"] is None or dv < float(a["dv_min"]):
+            a["dv_min"] = dv
+
+        # prefer a non-empty team if seen later
+        t = (str(e.get("team") or "")).strip()
+        if t and not a["team"]:
+            a["team"] = t
+
+    # finalize entropy fields
+    out: List[Dict[str, Any]] = []
+    for pid in sorted(acc.keys()):
+        row = acc[pid]
+        c = action_counts.get(pid, Counter())
+        h = shannon_entropy(c)
+        k = len([x for x in c.values() if x > 0])
+        h_norm = (h / math.log(k)) if k > 1 else 0.0
+
+        row["action_k"] = k
+        row["action_entropy"] = h
+        row["action_entropy_norm"] = h_norm
+
+        # friction proxy: many negatives + high abs per event
+        n = float(row["n_events"] or 1)
+        row["friction_proxy"] = (abs(float(row["dv_sum_neg"])) + 0.5 * float(row["dv_abs"])) / n
+
+        # join quality
+        row["join_miss_rate"] = float(row["join_miss"]) / n
+
+        out.append(row)
+
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possessions.py : first 180 lines ---
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, List
+
+
+@dataclass
+class Possession:
+    possession_id: str
+    team_id: Any
+    start_idx: int
+    end_idx: int
+
+
+def segment_possessions(events: List[Dict[str, Any]]) -> List[Possession]:
+    """
+    Deterministic lite possession segmentation.
+
+    Rules:
+    - If possession_id exists: contiguous runs
+    - Else: fallback to team_id runs (DEGRADED but stable)
+    """
+    if not events:
+        return []
+
+    possessions: List[Possession] = []
+
+    def _pid(i: int) -> str:
+        pid = events[i].get("possession_id")
+        if pid in (None, ""):
+            return f"fallback_team_{events[i].get('team_id', 'NA')}"
+        return str(pid)
+
+    cur_pid = _pid(0)
+    cur_team = events[0].get("team_id")
+    start = 0
+
+    for i in range(1, len(events)):
+        pid = _pid(i)
+        if pid != cur_pid:
+            possessions.append(
+                Possession(
+                    possession_id=cur_pid,
+                    team_id=cur_team,
+                    start_idx=start,
+                    end_idx=i - 1,
+                )
+            )
+            cur_pid = pid
+            cur_team = events[i].get("team_id")
+            start = i
+
+    possessions.append(
+        Possession(
+            possession_id=cur_pid,
+            team_id=cur_team,
+            start_idx=start,
+            end_idx=len(events) - 1,
+        )
+    )
+    return possessions
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq01_add_possession_segmentation.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+test -f pyproject.toml || { echo "[FAIL] repo root değil (pyproject.toml yok)"; exit 1; }
+test -d src/hpfa || { echo "[FAIL] src/hpfa yok"; exit 1; }
+
+mkdir -p src/hpfa/sequence
+mkdir -p tests
+
+cat > src/hpfa/sequence/segment.py <<'PY'
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+
+# -------------------------
+# Action classifiers (minimal)
+# -------------------------
+
+_RESTART_RX = re.compile(
+    r"\b(kick[\s_-]?off|throw[\s_-]?in|corner|goal[\s_-]?kick|free[\s_-]?kick|penalty|restart)\b",
+    re.IGNORECASE,
+)
+_STOPPAGE_RX = re.compile(
+    r"\b(foul|offside|handball|yellow|red|card|injury|stoppage|var)\b",
+    re.IGNORECASE,
+)
+
+
+def classify_action(action: str | None, code: str | None = None) -> str:
+    a = (action or "").strip()
+    c = (code or "").strip()
+    s = f"{a} {c}".strip()
+    if not s:
+        return "LIVE_ACTION"
+    if _RESTART_RX.search(s):
+        return "RESTART"
+    if _STOPPAGE_RX.search(s):
+        return "STOPPAGE"
+    return "LIVE_ACTION"
+
+
+def _parse_time(x: Any) -> Optional[float]:
+    """
+    Accepts:
+      - float/int seconds
+      - string numbers ("12.34")
+      - "MM:SS" or "HH:MM:SS" formats if present
+    Returns float seconds or None.
+    """
+    if x is None:
+        return None
+    if isinstance(x, (int, float)):
+        return float(x)
+    s = str(x).strip()
+    if not s:
+        return None
+
+    # numeric string
+    try:
+        return float(s)
+    except ValueError:
+        pass
+
+    # time-like "MM:SS" or "HH:MM:SS"
+    parts = s.split(":")
+    if len(parts) in (2, 3) and all(p.isdigit() for p in parts):
+        nums = [int(p) for p in parts]
+        if len(nums) == 2:
+            mm, ss = nums
+            return float(mm * 60 + ss)
+        hh, mm, ss = nums
+        return float(hh * 3600 + mm * 60 + ss)
+
+    return None
+
+
+@dataclass(frozen=True)
+class SegPolicy:
+    gap_max_seconds: float = 8.0
+    # If team is missing, we still split on restart/stoppage/gap/half.
+    allow_teamless: bool = True
+
+
+def segment_possessions(
+    events: Iterable[Dict[str, Any]],
+    policy: SegPolicy = SegPolicy(),
+) -> List[Dict[str, Any]]:
+    """
+    Input event dicts must include:
+      - half
+      - start (or time)
+      - action
+    Optional:
+      - team
+      - code
+      - end
+      - ID
+      - pos_x,pos_y
+    Output: list of dicts with added 'possession_id' (int).
+    """
+    rows = [dict(e) for e in events]
+
+    # Deterministic ordering key
+    def key(e: Dict[str, Any]) -> Tuple[int, float, float, str]:
+        half = int(e.get("half") or 0)
+        st = _parse_time(e.get("start")) or 0.0
+        en = _parse_time(e.get("end")) or st
+        rid = str(e.get("ID") or e.get("id") or "")
+        return (half, st, en, rid)
+
+    rows.sort(key=key)
+
+    pos_id = 1
+    last_half: Optional[int] = None
+    last_team: Optional[str] = None
+    last_t: Optional[float] = None
+
+    for i, e in enumerate(rows):
+        half = int(e.get("half") or 0)
+        t = _parse_time(e.get("start"))
+        action = str(e.get("action") or "")
+        code = str(e.get("code") or "")
+        team = (str(e.get("team")).strip() if e.get("team") is not None else "").strip() or None
+
+        cls = classify_action(action, code)
+
+        boundary = False
+
+        # R0: period boundary
+        if last_half is not None and half != last_half:
+            boundary = True
+
+        # R1: restart/stoppage breaks possessions (conservative)
+        if cls in ("RESTART", "STOPPAGE"):
+            # This event is still assigned to the NEW possession (boundary before it).
+            boundary = True
+
+        # R3: time gap
+        if last_t is not None and t is not None:
+            if (t - last_t) > policy.gap_max_seconds:
+                boundary = True
+
+        # R2: team switch (only if team exists)
+        if team is not None:
+            if last_team is not None and team != last_team:
+                boundary = True
+        else:
+            if not policy.allow_teamless:
+                raise AssertionError(f"[SEQ01] team missing at row index={i} and allow_teamless=False")
+
+        if boundary and i != 0:
+            pos_id += 1
+
+        e["possession_id"] = pos_id
+
+        # update trackers (note: stoppage/restart events still update time/half;
+        # last_team updates only if present)
+        last_half = half
+        if team is not None:
+            last_team = team
+        if t is not None:
+            last_t = t
+
+    return rows
+
+
+def summarize_possessions(segmented: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Aggregate possession summaries for reporting / downstream.
+    """
+    if not segmented:
+        return []
+
+    out: List[Dict[str, Any]] = []
+    cur_id = segmented[0]["possession_id"]
+    cur: List[Dict[str, Any]] = []
+
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq04_add_possession_dv_summary.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+test -f pyproject.toml || { echo "[FAIL] repo root değil (pyproject.toml yok)"; exit 1; }
+
+mkdir -p src/hpfa/sequence
+mkdir -p tests
+mkdir -p tools
+
+cat > src/hpfa/sequence/possession_dv.py <<'PY'
+from __future__ import annotations
+
+import csv
+import math
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Mapping, Tuple
+
+def _to_float(x: Any) -> float | None:
+    if x is None:
+        return None
+    if isinstance(x, (int, float)):
+        return float(x)
+    s = str(x).strip()
+    if not s:
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+def _to_int(x: Any) -> int | None:
+    if x is None:
+        return None
+    s = str(x).strip()
+    if not s:
+        return None
+    try:
+        return int(float(s))
+    except ValueError:
+        return None
+
+def _read_csv(path: Path) -> List[Dict[str, Any]]:
+    with path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+        r = csv.DictReader(f)
+        return [{k: v for k, v in row.items()} for row in r]
+
+def _write_csv(path: Path, rows: List[Dict[str, Any]], fieldnames: List[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
+        w.writeheader()
+        for row in rows:
+            w.writerow(row)
+
+def shannon_entropy(counts: Mapping[str, int]) -> float:
+    total = float(sum(counts.values()))
+    if total <= 0:
+        return 0.0
+    h = 0.0
+    for n in counts.values():
+        if n <= 0:
+            continue
+        p = float(n) / total
+        h -= p * math.log(p)
+    return h
+
+@dataclass(frozen=True)
+class SEQ04Inputs:
+    segmented_events_csv: Path
+    xt01_events_with_dv_csv: Path
+
+def summarize_possessions_dv(
+    segmented_events: Iterable[Mapping[str, Any]],
+    dv_events: Iterable[Mapping[str, Any]],
+) -> List[Dict[str, Any]]:
+    """
+    Join on event identity.
+    Practical join keys:
+      - Prefer ID if present in both.
+      - Fallback: (half,start,action,code,team,pos_x,pos_y) exact match.
+    """
+    # Build dv map
+    dv_by_id: Dict[str, Dict[str, Any]] = {}
+    dv_by_sig: Dict[Tuple[str, str, str, str, str, str, str], Dict[str, Any]] = {}
+
+    def sig(e: Mapping[str, Any]) -> Tuple[str, str, str, str, str, str, str]:
+        return (
+            (str(e.get("half") or "")).strip(),
+            (str(e.get("start") or "")).strip(),
+            (str(e.get("action") or "")).strip(),
+            (str(e.get("code") or "")).strip(),
+            (str(e.get("team") or "")).strip(),
+            (str(e.get("pos_x") or "")).strip(),
+            (str(e.get("pos_y") or "")).strip(),
+        )
+
+    for e in dv_events:
+        idv = (str(e.get("ID") or e.get("id") or "")).strip()
+        if idv:
+            dv_by_id[idv] = e
+        dv_by_sig[sig(e)] = e
+
+    # Aggregate per possession_id
+    acc: Dict[int, Dict[str, Any]] = {}
+    action_counts: Dict[int, Counter] = defaultdict(Counter)
+
+    for e in segmented_events:
+        pid = _to_int(e.get("possession_id"))
+        if pid is None:
+            continue
+
+        if pid not in acc:
+            acc[pid] = {
+                "possession_id": pid,
+                "half": (str(e.get("half") or "")).strip(),
+                "team": (str(e.get("team") or "")).strip(),
+                "n_events": 0,
+                "dv_sum_pos": 0.0,
+                "dv_sum_neg": 0.0,
+                "dv_net": 0.0,
+                "dv_abs": 0.0,
+                "dv_peak": None,
+                "dv_min": None,
+                "join_miss": 0,
+            }
+
+        a = acc[pid]
+        a["n_events"] += 1
+
+        # action entropy input
+        act = (str(e.get("action") or "")).strip()
+        if act:
+            action_counts[pid][act] += 1
+
+        # join to dv
+        key_id = (str(e.get("ID") or e.get("id") or "")).strip()
+        dvr = dv_by_id.get(key_id) if key_id else None
+        if dvr is None:
+            dvr = dv_by_sig.get(sig(e))
+
+        if dvr is None:
+            a["join_miss"] += 1
+            continue
+
+        dv = _to_float(dvr.get("dV"))
+        if dv is None:
+            a["join_miss"] += 1
+            continue
+
+        a["dv_net"] += dv
+        a["dv_abs"] += abs(dv)
+        if dv > 0:
+            a["dv_sum_pos"] += dv
+        elif dv < 0:
+            a["dv_sum_neg"] += dv
+
+        if a["dv_peak"] is None or dv > float(a["dv_peak"]):
+            a["dv_peak"] = dv
+        if a["dv_min"] is None or dv < float(a["dv_min"]):
+            a["dv_min"] = dv
+
+        # prefer a non-empty team if seen later
+        t = (str(e.get("team") or "")).strip()
+        if t and not a["team"]:
+            a["team"] = t
+
+    # finalize entropy fields
+    out: List[Dict[str, Any]] = []
+    for pid in sorted(acc.keys()):
+        row = acc[pid]
+        c = action_counts.get(pid, Counter())
+        h = shannon_entropy(c)
+        k = len([x for x in c.values() if x > 0])
+        h_norm = (h / math.log(k)) if k > 1 else 0.0
+
+        row["action_k"] = k
+        row["action_entropy"] = h
+        row["action_entropy_norm"] = h_norm
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequence.py : first 180 lines ---
+# Copyright (c) 2010-2024 openpyxl
+
+from openpyxl.compat import safe_string
+from openpyxl.xml.functions import Element
+from openpyxl.utils.indexed_list import IndexedList
+
+from .base import Descriptor, Alias, _convert
+from .namespace import namespaced
+
+
+class Sequence(Descriptor):
+    """
+    A sequence (list or tuple) that may only contain objects of the declared
+    type
+    """
+
+    expected_type = type(None)
+    seq_types = (list, tuple)
+    idx_base = 0
+    unique = False
+    container = list
+
+
+    def __set__(self, instance, seq):
+        if not isinstance(seq, self.seq_types):
+            raise TypeError("Value must be a sequence")
+        seq = self.container(_convert(self.expected_type, value) for value in seq)
+        if self.unique:
+            seq = IndexedList(seq)
+
+        super().__set__(instance, seq)
+
+
+    def to_tree(self, tagname, obj, namespace=None):
+        """
+        Convert the sequence represented by the descriptor to an XML element
+        """
+        for idx, v in enumerate(obj, self.idx_base):
+            if hasattr(v, "to_tree"):
+                el = v.to_tree(tagname, idx)
+            else:
+                tagname = namespaced(obj, tagname, namespace)
+                el = Element(tagname)
+                el.text = safe_string(v)
+            yield el
+
+
+class UniqueSequence(Sequence):
+    """
+    Use a set to keep values unique
+    """
+    seq_types = (list, tuple, set)
+    container = set
+
+
+class ValueSequence(Sequence):
+    """
+    A sequence of primitive types that are stored as a single attribute.
+    "val" is the default attribute
+    """
+
+    attribute = "val"
+
+
+    def to_tree(self, tagname, obj, namespace=None):
+        tagname = namespaced(self, tagname, namespace)
+        for v in obj:
+            yield Element(tagname, {self.attribute:safe_string(v)})
+
+
+    def from_tree(self, node):
+
+        return node.get(self.attribute)
+
+
+class NestedSequence(Sequence):
+    """
+    Wrap a sequence in an containing object
+    """
+
+    count = False
+
+    def to_tree(self, tagname, obj, namespace=None):
+        tagname = namespaced(self, tagname, namespace)
+        container = Element(tagname)
+        if self.count:
+            container.set('count', str(len(obj)))
+        for v in obj:
+            container.append(v.to_tree())
+        return container
+
+
+    def from_tree(self, node):
+        return [self.expected_type.from_tree(el) for el in node]
+
+
+class MultiSequence(Sequence):
+    """
+    Sequences can contain objects with different tags
+    """
+
+    def __set__(self, instance, seq):
+        if not isinstance(seq, (tuple, list)):
+            raise ValueError("Value must be a sequence")
+        seq = list(seq)
+        Descriptor.__set__(self, instance, seq)
+
+
+    def to_tree(self, tagname, obj, namespace=None):
+        """
+        Convert the sequence represented by the descriptor to an XML element
+        """
+        for v in obj:
+            el = v.to_tree(namespace=namespace)
+            yield el
+
+
+class MultiSequencePart(Alias):
+    """
+    Allow a multisequence to be built up from parts
+
+    Excluded from the instance __elements__ or __attrs__ as is effectively an Alias
+    """
+
+    def __init__(self, expected_type, store):
+        self.expected_type = expected_type
+        self.store = store
+
+
+    def __set__(self, instance, value):
+        value = _convert(self.expected_type, value)
+        instance.__dict__[self.store].append(value)
+
+
+    def __get__(self, instance, cls):
+        return self
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequences.py : first 180 lines ---
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, List
+
+from hp_motor.segmentation.possessions import Possession
+
+
+@dataclass
+class Sequence:
+    sequence_id: str
+    possession_id: str
+    team_id: Any
+    start_idx: int
+    end_idx: int
+    phase: str
+    set_piece_state: str
+
+
+def segment_sequences(
+    events: List[Dict[str, Any]],
+    possessions: List[Possession],
+) -> List[Sequence]:
+    """
+    Lite sequence segmentation:
+    - Each possession split by phase OR set-piece change
+    """
+    sequences: List[Sequence] = []
+
+    for p in possessions:
+        start = p.start_idx
+        cur_phase = events[start].get("phase", "P1_ATTACK_BUILD")
+        cur_sp = events[start].get("set_piece_state", "open_play")
+        seq_idx = 0
+
+        for i in range(p.start_idx + 1, p.end_idx + 1):
+            ph = events[i].get("phase", cur_phase)
+            sp = events[i].get("set_piece_state", cur_sp)
+
+            if ph != cur_phase or sp != cur_sp:
+                sequences.append(
+                    Sequence(
+                        sequence_id=f"{p.possession_id}_seq_{seq_idx}",
+                        possession_id=p.possession_id,
+                        team_id=p.team_id,
+                        start_idx=start,
+                        end_idx=i - 1,
+                        phase=cur_phase,
+                        set_piece_state=cur_sp,
+                    )
+                )
+                seq_idx += 1
+                start = i
+                cur_phase = ph
+                cur_sp = sp
+
+        sequences.append(
+            Sequence(
+                sequence_id=f"{p.possession_id}_seq_{seq_idx}",
+                possession_id=p.possession_id,
+                team_id=p.team_id,
+                start_idx=start,
+                end_idx=p.end_idx,
+                phase=cur_phase,
+                set_piece_state=cur_sp,
+            )
+        )
+
+    return sequences
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_possession.py : first 180 lines ---
+from engine.possession import (
+    CanonEvent, PossessionState, EpistemicStatus,
+    EventType, Outcome, ShotOutcome, simulate
+)
+
+events = [
+    # Restart -> new possession, controlled
+    CanonEvent(event_id="e1", team_id=1, player_id=10, event_type=EventType.RESTART, outcome=Outcome.SUCCESS),
+
+    # Pass success -> stays controlled
+    CanonEvent(event_id="e2", team_id=1, player_id=10, event_type=EventType.PASS, outcome=Outcome.SUCCESS),
+
+    # Pass fail -> contested
+    CanonEvent(event_id="e3", team_id=1, player_id=10, event_type=EventType.PASS, outcome=Outcome.FAIL),
+
+    # Interception success by team 2 -> controlled new possession
+    CanonEvent(event_id="e4", team_id=2, player_id=6, event_type=EventType.INTERCEPTION, outcome=Outcome.SUCCESS),
+
+    # Shot saved, GK holds -> controlled new possession for GK team (2)
+    CanonEvent(event_id="e5", team_id=2, player_id=1, event_type=EventType.SHOT, shot_outcome=ShotOutcome.SAVED, qualifiers={"GK_HOLDS": True}),
+
+    # Out -> dead ball
+    CanonEvent(event_id="e6", team_id=2, player_id=1, event_type=EventType.OUT, outcome=Outcome.SUCCESS),
+
+    # Restart -> controlled new possession
+    CanonEvent(event_id="e7", team_id=1, player_id=10, event_type=EventType.RESTART, outcome=Outcome.SUCCESS),
+
+    # Missing identity -> UNVALIDATED fail-closed
+    CanonEvent(event_id="e8", team_id=None, player_id=10, event_type=EventType.PASS, outcome=Outcome.SUCCESS),
+
+    # Epistemic UNVALIDATED upstream -> UNVALIDATED
+    CanonEvent(event_id="e9", team_id=1, player_id=10, event_type=EventType.PASS, outcome=Outcome.SUCCESS, epistemic=EpistemicStatus.UNVALIDATED),
+]
+
+frames = simulate(events, scramble_timeout_events=3)
+
+for f in frames:
+    print(
+        f.event_id,
+        f.state_before, "->", f.state_after,
+        "pid:", f.possession_id_before, "->", f.possession_id_after,
+        "team:", f.possessing_team_before, "->", f.possessing_team_after,
+        "flags:", f.flags
+    )
+
+# Minimal assertions
+assert frames[0].state_after == PossessionState.CONTROLLED
+assert frames[2].state_after == PossessionState.CONTESTED
+assert frames[3].state_after == PossessionState.CONTROLLED
+assert frames[5].state_after == PossessionState.DEAD_BALL
+assert frames[7].state_after == PossessionState.UNVALIDATED
+print("✅ POSSESSION TESTS PASSED")
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seed_sequence.py : first 180 lines ---
+import numpy as np
+from numpy.random import SeedSequence
+from numpy.testing import assert_array_compare, assert_array_equal
+
+
+def test_reference_data():
+    """ Check that SeedSequence generates data the same as the C++ reference.
+
+    https://gist.github.com/imneme/540829265469e673d045
+    """
+    inputs = [
+        [3735928559, 195939070, 229505742, 305419896],
+        [3668361503, 4165561550, 1661411377, 3634257570],
+        [164546577, 4166754639, 1765190214, 1303880213],
+        [446610472, 3941463886, 522937693, 1882353782],
+        [1864922766, 1719732118, 3882010307, 1776744564],
+        [4141682960, 3310988675, 553637289, 902896340],
+        [1134851934, 2352871630, 3699409824, 2648159817],
+        [1240956131, 3107113773, 1283198141, 1924506131],
+        [2669565031, 579818610, 3042504477, 2774880435],
+        [2766103236, 2883057919, 4029656435, 862374500],
+    ]
+    outputs = [
+        [3914649087, 576849849, 3593928901, 2229911004],
+        [2240804226, 3691353228, 1365957195, 2654016646],
+        [3562296087, 3191708229, 1147942216, 3726991905],
+        [1403443605, 3591372999, 1291086759, 441919183],
+        [1086200464, 2191331643, 560336446, 3658716651],
+        [3249937430, 2346751812, 847844327, 2996632307],
+        [2584285912, 4034195531, 3523502488, 169742686],
+        [959045797, 3875435559, 1886309314, 359682705],
+        [3978441347, 432478529, 3223635119, 138903045],
+        [296367413, 4262059219, 13109864, 3283683422],
+    ]
+    outputs64 = [
+        [2477551240072187391, 9577394838764454085],
+        [15854241394484835714, 11398914698975566411],
+        [13708282465491374871, 16007308345579681096],
+        [15424829579845884309, 1898028439751125927],
+        [9411697742461147792, 15714068361935982142],
+        [10079222287618677782, 12870437757549876199],
+        [17326737873898640088, 729039288628699544],
+        [16644868984619524261, 1544825456798124994],
+        [1857481142255628931, 596584038813451439],
+        [18305404959516669237, 14103312907920476776],
+    ]
+    for seed, expected, expected64 in zip(inputs, outputs, outputs64):
+        expected = np.array(expected, dtype=np.uint32)
+        ss = SeedSequence(seed)
+        state = ss.generate_state(len(expected))
+        assert_array_equal(state, expected)
+        state64 = ss.generate_state(len(expected64), dtype=np.uint64)
+        assert_array_equal(state64, expected64)
+
+
+def test_zero_padding():
+    """ Ensure that the implicit zero-padding does not cause problems.
+    """
+    # Ensure that large integers are inserted in little-endian fashion to avoid
+    # trailing 0s.
+    ss0 = SeedSequence(42)
+    ss1 = SeedSequence(42 << 32)
+    assert_array_compare(
+        np.not_equal,
+        ss0.generate_state(4),
+        ss1.generate_state(4))
+
+    # Ensure backwards compatibility with the original 0.17 release for small
+    # integers and no spawn key.
+    expected42 = np.array([3444837047, 2669555309, 2046530742, 3581440988],
+                          dtype=np.uint32)
+    assert_array_equal(SeedSequence(42).generate_state(4), expected42)
+
+    # Regression test for gh-16539 to ensure that the implicit 0s don't
+    # conflict with spawn keys.
+    assert_array_compare(
+        np.not_equal,
+        SeedSequence(42, spawn_key=(0,)).generate_state(4),
+        expected42)
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq01_possession_segmentation.py : first 180 lines ---
+from __future__ import annotations
+
+from hpfa.sequence.segment import segment_possessions, summarize_possessions, SegPolicy
+
+
+def test_seq01_basic_segmentation_rules() -> None:
+    # minimal synthetic stream reflecting your CSV fields
+    events = [
+        {"ID": "1", "half": 1, "start": 1.0, "end": 2.0, "team": "A", "action": "Pass", "code": "", "pos_x": 10, "pos_y": 20},
+        {"ID": "2", "half": 1, "start": 3.0, "end": 3.5, "team": "A", "action": "Carry", "code": "", "pos_x": 15, "pos_y": 25},
+        # restart => new possession begins at this row
+        {"ID": "3", "half": 1, "start": 10.0, "end": 10.0, "team": "A", "action": "Throw-in", "code": "", "pos_x": 0, "pos_y": 0},
+        {"ID": "4", "half": 1, "start": 12.0, "end": 12.2, "team": "A", "action": "Pass", "code": "", "pos_x": 20, "pos_y": 30},
+        # team switch => new possession
+        {"ID": "5", "half": 1, "start": 13.0, "end": 13.5, "team": "B", "action": "Interception", "code": "", "pos_x": 50, "pos_y": 40},
+        # period boundary => new possession
+        {"ID": "6", "half": 2, "start": 1.0, "end": 1.5, "team": "B", "action": "Pass", "code": "", "pos_x": 60, "pos_y": 45},
+    ]
+
+    seg = segment_possessions(events, SegPolicy(gap_max_seconds=8.0))
+    pids = [e["possession_id"] for e in seg]
+
+    assert pids[0] == 1
+    assert pids[1] == 1
+    # restart row starts a new possession
+    assert pids[2] == 2
+    assert pids[3] == 2
+    # team switch creates new possession
+    assert pids[4] == 3
+    # half change creates new possession
+    assert pids[5] == 4
+
+    sums = summarize_possessions(seg)
+    assert len(sums) == 4
+    assert sums[0]["team"] == "A"
+    assert sums[2]["team"] == "B"
+
+
+def test_seq01_teamless_mode_still_segments_on_restart_gap_half() -> None:
+    events = [
+        {"ID": "1", "half": 1, "start": 1.0, "action": "Pass"},
+        {"ID": "2", "half": 1, "start": 2.0, "action": "Carry"},
+        {"ID": "3", "half": 1, "start": 20.5, "action": "Pass"},  # gap => new possession
+        {"ID": "4", "half": 1, "start": 30.0, "action": "Throw-in"},  # restart => new possession
+        {"ID": "5", "half": 2, "start": 1.0, "action": "Pass"},  # half => new possession
+    ]
+    seg = segment_possessions(events)
+    pids = [e["possession_id"] for e in seg]
+    assert pids == [1, 1, 2, 3, 4]
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq04_possession_dv.py : first 180 lines ---
+from __future__ import annotations
+
+from hpfa.sequence.possession_dv import summarize_possessions_dv
+
+def test_seq04_summarize_basic() -> None:
+    seg = [
+        {"ID":"1","possession_id":"1","half":"1","team":"A","start":"1","action":"Pass","code":"","pos_x":"10","pos_y":"10"},
+        {"ID":"2","possession_id":"1","half":"1","team":"A","start":"2","action":"Shot","code":"","pos_x":"60","pos_y":"50"},
+        {"ID":"3","possession_id":"2","half":"1","team":"B","start":"3","action":"Pass","code":"","pos_x":"20","pos_y":"20"},
+    ]
+    dv = [
+        {"ID":"1","dV":"0.1","half":"1","start":"1","action":"Pass","code":"","team":"A","pos_x":"10","pos_y":"10"},
+        {"ID":"2","dV":"0.5","half":"1","start":"2","action":"Shot","code":"","team":"A","pos_x":"60","pos_y":"50"},
+        {"ID":"3","dV":"-0.2","half":"1","start":"3","action":"Pass","code":"","team":"B","pos_x":"20","pos_y":"20"},
+    ]
+    rows = summarize_possessions_dv(seg, dv)
+    assert len(rows) == 2
+    r1 = [r for r in rows if r["possession_id"] == 1][0]
+    assert float(r1["dv_net"]) > 0
+    r2 = [r for r in rows if r["possession_id"] == 2][0]
+    assert float(r2["dv_net"]) < 0

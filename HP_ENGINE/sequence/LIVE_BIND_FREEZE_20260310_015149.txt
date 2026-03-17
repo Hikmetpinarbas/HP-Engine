@@ -1,0 +1,7 @@
+STATUS=SEQUENCE_V3_UPGRADE_OK
+DATE=2026-03-10T01:51:49+03:00
+CANON=HP_ENGINE/sequence/_bind_ready/hp_sequence_engine.py
+LIVE=HP_ENGINE/sequence/live/hp_sequence_engine.py
+SAFE_RESTORE_POINT=archive/sequence_v3_upgrade_20260310_015148
+SMOKE_RC=0
+SMOKE_OUT=HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/tests/live_entry_smoke/out/sequence_out_v3.json

@@ -1,0 +1,174 @@
+=== TEMPORAL DOMAIN HITS ===
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metric_engine_v1.py ---
+1:import json
+3:import time
+10:    print("USAGE: hp_temporal_metric_engine_v1.py <mid> <temporal_signals_json> [out_json]")
+15:OUT = sys.argv[3] if len(sys.argv) >= 4 else f"tmp/rebuild_{MID}/temporal_metrics.v1.json"
+23:def load_json(path: str):
+29:            return json.load(f)
+31:        block(f"json_load_error={path} err={e}")
+65:def safe_rate_per_min(total_count: float, n_bins: int, bin_size_sec: float) -> float:
+66:    duration_min = (n_bins * bin_size_sec) / 60.0
+67:    if duration_min <= 0:
+69:    return float(total_count / duration_min)
+72:def compute_fft_metrics(signal_arr: np.ndarray, bin_size_sec: float):
+73:    n = len(signal_arr)
+76:            "tempo_peak_frequency_hz": 0.0,
+77:            "tempo_peak_period_sec": 0.0,
+78:            "tempo_spectral_entropy": 0.0,
+79:            "tempo_total_power": 0.0,
+82:    x = signal_arr.astype(float)
+87:            "tempo_peak_frequency_hz": 0.0,
+88:            "tempo_peak_period_sec": 0.0,
+89:            "tempo_spectral_entropy": 0.0,
+90:            "tempo_total_power": 0.0,
+99:            "tempo_peak_frequency_hz": 0.0,
+100:            "tempo_peak_period_sec": 0.0,
+101:            "tempo_spectral_entropy": 0.0,
+102:            "tempo_total_power": float(np.sum(psd)),
+112:            "tempo_peak_frequency_hz": 0.0,
+113:            "tempo_peak_period_sec": 0.0,
+114:            "tempo_spectral_entropy": 0.0,
+115:            "tempo_total_power": 0.0,
+126:        "tempo_peak_frequency_hz": round(peak_freq, 6),
+127:        "tempo_peak_period_sec": round(peak_period, 6),
+128:        "tempo_spectral_entropy": round(spectral_entropy, 6),
+129:        "tempo_total_power": round(total_power, 6),
+138:    event_times = idx.astype(float) * bin_size_sec
+139:    iei = np.diff(event_times)
+151:def rolling_peak_periods(signal_arr: np.ndarray, bin_size_sec: float, n_windows: int = 4):
+152:    n = len(signal_arr)
+156:    window_len = n // n_windows
+157:    if window_len < 8:
+161:    for i in range(n_windows):
+162:        start = i * window_len
+163:        end = (i + 1) * window_len if i < n_windows - 1 else n
+164:        seg = signal_arr[start:end]
+166:        p = fnum(res.get("tempo_peak_period_sec"))
+172:def compute_rhythm_stability_index(signal_arr: np.ndarray, bin_size_sec: float):
+173:    periods = rolling_peak_periods(signal_arr, bin_size_sec, n_windows=4)
+195:def compute_phase_transition_rate(attack_arr: np.ndarray, press_arr: np.ndarray, bin_size_sec: float):
+213:    transitions = 0
+217:            transitions += 1
+222:    rate = float(transitions / live_minutes) if live_minutes > 0 else 0.0
+229:    return round(rate, 6), summary
+232:def compute_signal_state_entropy(event_arr: np.ndarray, attack_arr: np.ndarray, press_arr: np.ndarray):
+260:    sigd = load_json(SIG)
+261:    signals = sigd.get("signals") or {}
+264:    event_arr = as_float_array(signals.get("event_density_signal"))
+265:    attack_arr = as_float_array(signals.get("attack_burst_signal"))
+266:    press_arr = as_float_array(signals.get("turnover_pressure_proxy_signal"))
+269:        block("event_density_signal_empty")
+271:        block("signal_length_mismatch")
+273:    bin_size_sec = fnum(summary.get("signal_bin_size_sec")) or 1.0
+279:    phase_transition_rate, phase_summary = compute_phase_transition_rate(attack_arr, press_arr, bin_size_sec)
+280:    temporal_entropy, temporal_state_counts = compute_signal_state_entropy(event_arr, attack_arr, press_arr)
+283:        "EVENT_RATE_PER_MIN": round(safe_rate_per_min(float(np.sum(event_arr)), n_bins, bin_size_sec), 6),
+284:        "ATTACK_RATE_PER_MIN": round(safe_rate_per_min(float(np.sum(attack_arr)), n_bins, bin_size_sec), 6),
+285:        "TURNOVER_PRESSURE_RATE_PER_MIN": round(safe_rate_per_min(float(np.sum(press_arr)), n_bins, bin_size_sec), 6),
+286:        "TEMPO_PEAK_FREQUENCY_HZ": fft_metrics["tempo_peak_frequency_hz"],
+287:        "TEMPO_PEAK_PERIOD_SEC": fft_metrics["tempo_peak_period_sec"],
+288:        "TEMPO_SPECTRAL_ENTROPY": fft_metrics["tempo_spectral_entropy"],
+291:        "PHASE_TRANSITION_RATE": phase_transition_rate,
+292:        "TEMPORAL_STATE_ENTROPY": temporal_entropy,
+295:    out = {
+296:        "schema": "HPFA_TEMPORAL_METRICS_V1",
+298:        "created_at_unix": int(time.time()),
+300:            "temporal_signals": SIG,
+303:            "signal_bin_size_sec": bin_size_sec,
+304:            "signal_n_bins": n_bins,
+305:            "events_total_from_signal": int(np.sum(event_arr)),
+306:            "attack_total_from_signal": int(np.sum(attack_arr)),
+307:            "turnover_pressure_total_from_signal": int(np.sum(press_arr)),
+309:            "phase_state_summary": phase_summary,
+310:            "temporal_state_counts": temporal_state_counts,
+315:    with open(OUT, "w", encoding="utf-8") as f:
+316:        json.dump(out, f, ensure_ascii=False, indent=2)
+318:    print("OUT=" + OUT)
+321:        "EVENT_RATE_PER_MIN",
+322:        "ATTACK_RATE_PER_MIN",
+323:        "TURNOVER_PRESSURE_RATE_PER_MIN",
+324:        "TEMPO_PEAK_FREQUENCY_HZ",
+325:        "TEMPO_PEAK_PERIOD_SEC",
+326:        "TEMPO_SPECTRAL_ENTROPY",
+329:        "PHASE_TRANSITION_RATE",
+330:        "TEMPORAL_STATE_ENTROPY",
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metrics_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_temporal_metrics_from_rebuild_v1.sh <mid>"
+11:SIG="$BASE/temporal_signals.v1.json"
+12:OUT="$BASE/temporal_metrics.v1.json"
+15:  echo "NO_TEMPORAL_SIGNALS=$SIG"
+19:python 04_CODE/hp_temporal_metric_engine_v1.py \
+22:  "$OUT"
+25:echo "OUT=$OUT"
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signal_factory_v1.py ---
+1:import json
+7:    print("USAGE: hp_temporal_signal_factory_v1.py <mid>")
+13:events_path = BASE / "canonical_events.patched.json"
+14:seq_path = BASE / "possession_sequences.patched.json"
+20:def load_json(path: Path):
+25:            return json.load(f)
+27:        block(f"json_load_error={path} err={e}")
+45:payload = load_json(events_path)
+46:_ = load_json(seq_path)  # existence check; sequence file is part of pipeline contract
+52:valid_times = []
+54:    t = fnum(e.get("timestamp"))
+56:        t = fnum(e.get("time"))
+66:        valid_times.append(t)
+69:valid_timed_events = len(valid_times)
+70:dropped_time_events = events_total - valid_timed_events
+72:if valid_timed_events == 0:
+73:    block("no_valid_event_times")
+75:max_event_time_sec = float(np.floor(max(valid_times)))
+76:signal_n_bins = int(max_event_time_sec) + 1
+77:if signal_n_bins <= 0:
+78:    signal_n_bins = 1
+80:bins = np.arange(0, signal_n_bins + 1, 1, dtype=float)
+82:def histogram_or_zeros(times):
+83:    if len(times) == 0:
+84:        return np.zeros(signal_n_bins, dtype=float)
+85:    counts, _ = np.histogram(times, bins=bins)
+88:event_density_signal = histogram_or_zeros(valid_times)
+104:attack_times = []
+105:turnover_times = []
+108:    t = fnum(e.get("timestamp"))
+110:        t = fnum(e.get("time"))
+125:        attack_times.append(t)
+128:        turnover_times.append(t)
+130:attack_burst_signal = histogram_or_zeros(attack_times)
+131:turnover_pressure_proxy_signal = histogram_or_zeros(turnover_times)
+134:    len(event_density_signal) == len(attack_burst_signal) == len(turnover_pressure_proxy_signal)
+136:    block("signal_length_mismatch_factory")
+138:out = {
+139:    "schema": "HPFA_TEMPORAL_SIGNAL_FACTORY_V1",
+143:        "events_with_valid_time": valid_timed_events,
+144:        "events_dropped_for_time": dropped_time_events,
+145:        "signal_n_bins": signal_n_bins,
+146:        "max_event_time_sec": max_event_time_sec,
+147:        "attack_event_count": len(attack_times),
+148:        "turnover_event_count": len(turnover_times),
+150:    "signals": {
+151:        "event_density_signal": event_density_signal.astype(int).tolist(),
+152:        "attack_burst_signal": attack_burst_signal.astype(int).tolist(),
+153:        "turnover_pressure_proxy_signal": turnover_pressure_proxy_signal.astype(int).tolist(),
+157:out_path = BASE / "temporal_signals.v1.json"
+158:with open(out_path, "w", encoding="utf-8") as f:
+159:    json.dump(out, f, ensure_ascii=False, indent=2)
+161:print("DONE_SIGNAL_FACTORY")
+163:print("OUT=" + str(out_path))
+165:print("VALID_TIMED_EVENTS=" + str(valid_timed_events))
+166:print("DROPPED_TIME_EVENTS=" + str(dropped_time_events))
+167:print("SIGNAL_N_BINS=" + str(signal_n_bins))
+168:print("MAX_EVENT_TIME_SEC=" + str(max_event_time_sec))
+169:print("ATTACK_EVENT_COUNT=" + str(len(attack_times)))
+170:print("TURNOVER_EVENT_COUNT=" + str(len(turnover_times)))
+171:print("LEN_EVENT_SIGNAL=" + str(len(event_density_signal)))
+172:print("LEN_ATTACK_SIGNAL=" + str(len(attack_burst_signal)))
+173:print("LEN_PRESS_SIGNAL=" + str(len(turnover_pressure_proxy_signal)))
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signals_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_temporal_signals_from_rebuild_v1.sh <mid>"
+10:python 04_CODE/hp_temporal_signal_factory_v1.py "$MID"

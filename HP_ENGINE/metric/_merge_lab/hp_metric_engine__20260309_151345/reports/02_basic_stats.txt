@@ -1,0 +1,31 @@
+=== BASIC STATS ===
+
+--- 04_CODE/hp_metric_engine_v2.py ---
+56 04_CODE/hp_metric_engine_v2.py
+2092 04_CODE/hp_metric_engine_v2.py
+d9fd3361c722197283f5e2a62b685db6a09e6dc2fc742b65d7bc3a95654cfe7c  04_CODE/hp_metric_engine_v2.py
+
+--- 04_CODE/hp_metric_engine_v3.py ---
+188 04_CODE/hp_metric_engine_v3.py
+5937 04_CODE/hp_metric_engine_v3.py
+8bfd821625c82f069048c2a313e843a043b8de2c182afe2965e665b0e3259b8d  04_CODE/hp_metric_engine_v3.py
+
+--- 04_CODE/hp_metric_engine_v4.py ---
+228 04_CODE/hp_metric_engine_v4.py
+7302 04_CODE/hp_metric_engine_v4.py
+2e5779576e97433f6ee09350185311061fa943e97834e219421dcba17160b05d  04_CODE/hp_metric_engine_v4.py
+
+--- 04_CODE/hp_metric_engine_v5.py ---
+262 04_CODE/hp_metric_engine_v5.py
+9306 04_CODE/hp_metric_engine_v5.py
+340835736bce7b35ae4943b38783e4734bf6eb46f5c67aae5f5c2b58638b5960  04_CODE/hp_metric_engine_v5.py
+
+--- 04_CODE/hp_metric_engine_v6.py ---
+205 04_CODE/hp_metric_engine_v6.py
+6466 04_CODE/hp_metric_engine_v6.py
+92800982885247da03875dbbe9bf53ae4642367fe2268c0ff8ed8bcbff636999  04_CODE/hp_metric_engine_v6.py
+
+--- 04_CODE/hp_metric_engine_v7.py ---
+121 04_CODE/hp_metric_engine_v7.py
+3605 04_CODE/hp_metric_engine_v7.py
+9b4c517332f167fda89ae4e6bb2e703a1f14f85cfbe0771c3eb689f93a18a100  04_CODE/hp_metric_engine_v7.py

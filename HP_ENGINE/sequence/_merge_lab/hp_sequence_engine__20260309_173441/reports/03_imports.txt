@@ -1,0 +1,118 @@
+=== IMPORTS ===
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/_nested_sequence.py ---
+3:from typing import TYPE_CHECKING, Any, Protocol, TypeVar, runtime_checkable
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder.py ---
+2:import json, re, sys
+3:from pathlib import Path
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder_v2.py ---
+2:import json, re, sys
+3:from pathlib import Path
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v1.py ---
+2:import json, sys, statistics
+3:from pathlib import Path
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v2.py ---
+2:import json, sys, statistics
+3:from pathlib import Path
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_summary_v1.py ---
+2:import json, re, sys
+3:from pathlib import Path
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_patch_sequence_truth_reconcile_v2.sh ---
+10:from pathlib import Path
+11:import sys
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_run_sequence_v1.sh ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_engine_v2.py ---
+1:import json, sys, math, time
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_segmenter_v1.sh ---
+37:import csv, json, sys
+60:import csv, sys
+85:import csv, sys
+123:import csv, sys, math
+295:import csv, json, sys, statistics as st
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_truth_reconcile_v1.py ---
+2:import os
+3:import sys
+4:import json
+5:from pathlib import Path
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession.py ---
+1:from __future__ import annotations
+3:from dataclasses import dataclass, field
+4:from enum import Enum
+5:from typing import Optional, Dict, Any, List
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession_dv.py ---
+1:from __future__ import annotations
+3:import csv
+4:import math
+5:from collections import Counter, defaultdict
+6:from dataclasses import dataclass
+7:from pathlib import Path
+8:from typing import Any, Dict, Iterable, List, Mapping, Tuple
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possessions.py ---
+1:from __future__ import annotations
+3:from dataclasses import dataclass
+4:from typing import Any, Dict, List
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq01_add_possession_segmentation.sh ---
+11:from __future__ import annotations
+13:from dataclasses import dataclass
+14:import re
+15:from typing import Any, Dict, Iterable, List, Optional, Tuple
+228:from __future__ import annotations
+230:from hpfa.sequence.segment import segment_possessions, summarize_possessions, SegPolicy
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq04_add_possession_dv_summary.sh ---
+11:from __future__ import annotations
+13:import csv
+14:import math
+15:from collections import Counter, defaultdict
+16:from dataclasses import dataclass
+17:from pathlib import Path
+18:from typing import Any, Dict, Iterable, List, Mapping, Tuple
+208:from __future__ import annotations
+210:import sys
+211:from pathlib import Path
+212:from hpfa.sequence.possession_dv import run_seq04
+243:from __future__ import annotations
+245:from hpfa.sequence.possession_dv import summarize_possessions_dv
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequence.py ---
+3:from openpyxl.compat import safe_string
+4:from openpyxl.xml.functions import Element
+5:from openpyxl.utils.indexed_list import IndexedList
+7:from .base import Descriptor, Alias, _convert
+8:from .namespace import namespaced
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequences.py ---
+1:from __future__ import annotations
+3:from dataclasses import dataclass
+4:from typing import Any, Dict, List
+6:from hp_motor.segmentation.possessions import Possession
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_possession.py ---
+1:from engine.possession import (
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seed_sequence.py ---
+1:import numpy as np
+2:from numpy.random import SeedSequence
+3:from numpy.testing import assert_array_compare, assert_array_equal
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq01_possession_segmentation.py ---
+1:from __future__ import annotations
+3:from hpfa.sequence.segment import segment_possessions, summarize_possessions, SegPolicy
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq04_possession_dv.py ---
+1:from __future__ import annotations
+3:from hpfa.sequence.possession_dv import summarize_possessions_dv

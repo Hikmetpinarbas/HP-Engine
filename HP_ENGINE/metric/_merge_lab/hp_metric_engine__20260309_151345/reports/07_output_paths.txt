@@ -1,0 +1,40 @@
+=== OUTPUT / WRITE PATHS ===
+
+--- 04_CODE/hp_metric_engine_v2.py ---
+12:    canon = json.load(open(CAN, "r", encoding="utf-8"))
+13:    seqd = json.load(open(SEQ, "r", encoding="utf-8"))
+51:    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+--- 04_CODE/hp_metric_engine_v3.py ---
+23:    p = Path(path)
+27:        with open(p, "r", encoding="utf-8") as f:
+168:    with open(OUT, "w", encoding="utf-8") as f:
+169:        json.dump(out, f, ensure_ascii=False, indent=2)
+
+--- 04_CODE/hp_metric_engine_v4.py ---
+24:    p = Path(path)
+28:        with open(p, "r", encoding="utf-8") as f:
+37:    p = Path(path)
+41:        with open(p, "r", encoding="utf-8") as f:
+204:    with open(OUT, "w", encoding="utf-8") as f:
+205:        json.dump(out, f, ensure_ascii=False, indent=2)
+
+--- 04_CODE/hp_metric_engine_v5.py ---
+25:    p = Path(path)
+29:        with open(p, "r", encoding="utf-8") as f:
+38:    p = Path(path)
+42:        with open(p, "r", encoding="utf-8") as f:
+234:    with open(OUT, "w", encoding="utf-8") as f:
+235:        json.dump(out, f, ensure_ascii=False, indent=2)
+
+--- 04_CODE/hp_metric_engine_v6.py ---
+26:    p = Path(path)
+30:        with open(p, "r", encoding="utf-8") as f:
+171:    with open(OUT, "w", encoding="utf-8") as f:
+172:        json.dump(out, f, ensure_ascii=False, indent=2)
+
+--- 04_CODE/hp_metric_engine_v7.py ---
+24:    p = Path(path)
+28:        with open(p, "r", encoding="utf-8") as f:
+91:    with open(OUT, "w", encoding="utf-8") as f:
+92:        json.dump(out, f, ensure_ascii=False, indent=2)

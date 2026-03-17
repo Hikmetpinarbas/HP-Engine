@@ -1,0 +1,14 @@
+STATUS=LIVE_BIND_OK_REAL
+DATE=2026-03-09T15:50:11+03:00
+CANON=HP_ENGINE/metric/_bind_ready/hp_metric_engine.py
+LEGACY_ENTRYPOINTS_BOUND=
+- 04_CODE/hp_metric_engine_v3.py
+- 04_CODE/hp_metric_engine_v4.py
+- 04_CODE/hp_metric_engine_v5.py
+- 04_CODE/hp_metric_engine_v6.py
+- 04_CODE/hp_metric_engine_v7.py
+
+SMOKE=
+- base=OK
+- composite=OK
+- fusion=OK

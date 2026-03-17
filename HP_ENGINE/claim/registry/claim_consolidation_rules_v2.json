@@ -1,0 +1,8 @@
+{
+  "report_surface_top_n": 6,
+  "max_final_claims": 6,
+  "contradiction_pairs": [
+    ["half_space_structural_advantage", "central_progression_constraint"],
+    ["transition_threat_profile", "counterpress_vulnerability"]
+  ]
+}

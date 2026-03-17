@@ -1,0 +1,7 @@
+STATUS=PATTERN_V3_UPGRADE_OK
+DATE=2026-03-10T01:59:39+03:00
+CANON=HP_ENGINE/pattern/_bind_ready/hp_pattern_engine.py
+LIVE=HP_ENGINE/pattern/live/hp_pattern_engine.py
+SAFE_RESTORE_POINT=archive/pattern_v3_upgrade_20260310_015939
+SMOKE_RC=0
+SMOKE_OUT=HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/tests/live_entry_smoke/out/pattern_out_v3.json

@@ -1,0 +1,8 @@
+{
+  "events": [
+    {"tempo": 1.00, "momentum": 0.40, "control": 0.20},
+    {"tempo": 1.35, "momentum": 0.55, "control": 0.60},
+    {"tempo": 0.95, "momentum": 0.48, "control": 0.30},
+    {"tempo": 1.60, "momentum": 0.72, "control": 0.80}
+  ]
+}

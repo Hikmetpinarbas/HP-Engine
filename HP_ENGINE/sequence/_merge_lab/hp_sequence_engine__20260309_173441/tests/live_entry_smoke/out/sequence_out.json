@@ -1,0 +1,57 @@
+{
+  "schema": "HPFA_SEQUENCE_MODEL_V2",
+  "mid": "LIVE_SEQ",
+  "source": "HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/tests/live_entry_smoke/in/canonical.json",
+  "created_at_unix": 1773067455,
+  "stats": {
+    "events_in": 7,
+    "sequences_out": 3
+  },
+  "sequences": [
+    {
+      "sequence_id": 1,
+      "match_id": "LIVE_SEQ",
+      "team_id": "A",
+      "start_event_id": null,
+      "end_event_id": null,
+      "event_count": 3,
+      "duration": 0.0,
+      "passes": 1,
+      "shots": 1,
+      "progression_x": 0.0,
+      "start_zone": -1,
+      "end_zone": -1,
+      "sequence_type": "build_up_or_recycle"
+    },
+    {
+      "sequence_id": 2,
+      "match_id": "LIVE_SEQ",
+      "team_id": "B",
+      "start_event_id": null,
+      "end_event_id": null,
+      "event_count": 3,
+      "duration": 0.0,
+      "passes": 2,
+      "shots": 0,
+      "progression_x": 0.0,
+      "start_zone": -1,
+      "end_zone": -1,
+      "sequence_type": "build_up_or_recycle"
+    },
+    {
+      "sequence_id": 3,
+      "match_id": "LIVE_SEQ",
+      "team_id": "A",
+      "start_event_id": null,
+      "end_event_id": null,
+      "event_count": 1,
+      "duration": 0.0,
+      "passes": 0,
+      "shots": 0,
+      "progression_x": 0.0,
+      "start_zone": -1,
+      "end_zone": -1,
+      "sequence_type": "build_up_or_recycle"
+    }
+  ]
+}

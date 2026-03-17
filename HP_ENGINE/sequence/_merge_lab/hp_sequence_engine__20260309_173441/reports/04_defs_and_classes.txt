@@ -1,0 +1,143 @@
+=== DEFS / CLASSES ===
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/_nested_sequence.py ---
+14:class _NestedSequence(Protocol[_T_co]):
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder.py ---
+12:def slug(s: str) -> str:
+16:def norm_team(x) -> str:
+22:def read_events(csv_path: Path):
+35:def to_float_series(s):
+43:def main():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder_v2.py ---
+13:def slug(s: str) -> str:
+18:def load_actions_registry():
+28:def read_events(csv_path: Path):
+41:def to_float_series(s):
+44:def main():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v1.py ---
+5:def read_jsonl(path: Path):
+25:def med(xs):
+29:def as_int(v, name):
+35:def main():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v2.py ---
+5:def read_jsonl(path: Path):
+25:def as_int(v, name):
+31:def med(xs):
+35:def pctl(xs, q):
+50:def main():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_summary_v1.py ---
+12:def slug(s: str) -> str:
+16:def norm_team(x) -> str:
+22:def load_actions_registry():
+32:def read_events(csv_path: Path):
+45:def to_float_series(s):
+53:def sanitize_tag(x: str) -> str:
+62:def main():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_patch_sequence_truth_reconcile_v2.sh ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_run_sequence_v1.sh ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_engine_v2.py ---
+12:def block(msg):
+16:def norm_type(ev):
+20:def norm_team(ev):
+23:def fnum(x):
+30:def xy(ev):
+35:def ts(ev):
+42:def is_break(ev):
+53:def zone_id(x, y, gx=6, gy=4):
+61:def progression(seq):
+68:def duration(seq):
+74:def summarize(seq, sid):
+114:def main():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_segmenter_v1.sh ---
+63:def keyfn(r):
+127:def zone_of(x, y):
+136:def f(v, default=0.0):
+152:def start_new(row, reason):
+179:def finalize(cur, reason):
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_truth_reconcile_v1.py ---
+40:def load_json(path: Path):
+47:def num(v):
+53:def diff_ratio(a, b):
+57:def status_from_pair(seq_v, sem_v):
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession.py ---
+11:class PossessionState(str, Enum):
+19:class EpistemicStatus(str, Enum):
+26:class EventType(str, Enum):
+39:class ShotOutcome(str, Enum):
+47:class Outcome(str, Enum):
+54:class CanonEvent:
+88:class PossessionFrame:
+103:class PossessionEngine:
+364:def simulate(events: List[CanonEvent], scramble_timeout_events: int = 5) -> List[PossessionFrame]:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession_dv.py ---
+10:def _to_float(x: Any) -> float | None:
+23:def _to_int(x: Any) -> int | None:
+34:def _read_csv(path: Path) -> List[Dict[str, Any]]:
+39:def _write_csv(path: Path, rows: List[Dict[str, Any]], fieldnames: List[str]) -> None:
+47:def shannon_entropy(counts: Mapping[str, int]) -> float:
+60:class SEQ04Inputs:
+64:def summarize_possessions_dv(
+183:def run_seq04(segmented_events_csv: Path, xt01_events_with_dv_csv: Path, out_csv: Path) -> None:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possessions.py ---
+8:class Possession:
+15:def segment_possessions(events: List[Dict[str, Any]]) -> List[Possession]:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq01_add_possession_segmentation.sh ---
+32:def classify_action(action: str | None, code: str | None = None) -> str:
+45:def _parse_time(x: Any) -> Optional[float]:
+81:class SegPolicy:
+87:def segment_possessions(
+170:def summarize_possessions(segmented: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+233:def test_seq01_basic_segmentation_rules() -> None:
+266:def test_seq01_teamless_mode_still_segments_on_restart_gap_half() -> None:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq04_add_possession_dv_summary.sh ---
+20:def _to_float(x: Any) -> float | None:
+33:def _to_int(x: Any) -> int | None:
+44:def _read_csv(path: Path) -> List[Dict[str, Any]]:
+49:def _write_csv(path: Path, rows: List[Dict[str, Any]], fieldnames: List[str]) -> None:
+57:def shannon_entropy(counts: Mapping[str, int]) -> float:
+70:class SEQ04Inputs:
+74:def summarize_possessions_dv(
+193:def run_seq04(segmented_events_csv: Path, xt01_events_with_dv_csv: Path, out_csv: Path) -> None:
+214:def _die(msg: str) -> None:
+218:def main() -> int:
+247:def test_seq04_summarize_basic() -> None:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequence.py ---
+11:class Sequence(Descriptor):
+48:class UniqueSequence(Sequence):
+56:class ValueSequence(Sequence):
+76:class NestedSequence(Sequence):
+97:class MultiSequence(Sequence):
+118:class MultiSequencePart(Alias):
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequences.py ---
+10:class Sequence:
+20:def segment_sequences(
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_possession.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seed_sequence.py ---
+6:def test_reference_data():
+56:def test_zero_padding():
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq01_possession_segmentation.py ---
+6:def test_seq01_basic_segmentation_rules() -> None:
+39:def test_seq01_teamless_mode_still_segments_on_restart_gap_half() -> None:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq04_possession_dv.py ---
+5:def test_seq04_summarize_basic() -> None:

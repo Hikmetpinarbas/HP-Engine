@@ -1,0 +1,72 @@
+{
+  "mechanisms": {
+    "build_up_pattern_presence": [
+      {
+        "phase_scope": ["build_up"],
+        "zone_scope": ["left_channel", "right_channel"],
+        "mechanism_type": "channel_build_up_release",
+        "mechanism_hint": "kanal bazlı kurulum ve serbest bırakma",
+        "treatment_hint": "kanal çıkışını erken daralt",
+        "text_template": "Takım build-up fazında kanal bazlı kurulum işleyişi gösterdi.",
+        "confidence_boost": 0.05,
+        "impact_boost":0.04
+      }
+    ],
+    "progression_pattern_presence": [
+      {
+        "phase_scope": ["progression"],
+        "zone_scope": ["left_channel", "right_channel", "central_access"],
+        "mechanism_type": "progression_lane_repetition",
+        "mechanism_hint": "tekrarlayan ilerleme hattı",
+        "treatment_hint": "ilerleme hattını daralt",
+        "text_template": "Takım ilgili bağlamda tekrar eden bir ilerleme hattı kullandı.",
+        "confidence_boost": 0.05,
+        "impact_boost": 0.05
+      }
+    ],
+    "transition_pattern_presence": [
+      {
+        "phase_scope": ["transition_to_attack"],
+        "zone_scope": ["deep_zone"],
+        "mechanism_type": "deep_regain_launch",
+        "mechanism_hint": "derin bölgeden geçiş başlatma",
+        "treatment_hint": "ilk çıkış pasını geciktir",
+        "text_template": "Takım derin bölgeden geçiş başlatma işleyişi gösterdi.",
+        "confidence_boost": 0.05,
+        "impact_boost": 0.05
+      },
+      {
+        "phase_scope": ["transition_to_attack"],
+        "zone_scope": ["left_channel", "right_channel", "central_access"],
+        "mechanism_type": "channel_transition_release",
+        "mechanism_hint": "kanal üzerinden geçiş serbest bırakma",
+        "treatment_hint": "kanal geçişini deny",
+        "text_template": "Takım kanal üzerinden geçiş serbest bırakma işleyişi gösterdi.",
+        "confidence_boost": 0.05,
+        "impact_boost": 0.05
+      }
+    ],
+    "pressing_pattern_presence": [
+      {
+        "phase_scope": ["pressing"],
+        "zone_scope": ["left_channel", "right_channel", "central_access", "deep_zone"],
+        "mechanism_type": "pressing_direction_bias",
+        "mechanism_hint": "baskı yönlendirme tercihi",
+        "treatment_hint": "yönlendirilen hattı tersle",
+        "text_template": "Takım baskı yönlendirme işleyişi gösterdi.",
+        "confidence_boost": 0.04,
+        "impact_boost": 0.04
+      }
+    ],
+    "generic_pattern_signal": [
+      {
+        "mechanism_type": "generic_pattern_repetition",
+        "mechanism_hint": "genel tekrar mekanizması",
+        "treatment_hint": null,
+        "text_template": "Takım genel tekrar mekanizması gösterdi.",
+        "confidence_boost": 0.03,
+        "impact_boost": 0.03
+      }
+    ]
+  }
+}

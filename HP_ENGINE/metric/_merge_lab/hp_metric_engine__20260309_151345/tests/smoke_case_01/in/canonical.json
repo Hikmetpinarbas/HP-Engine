@@ -1,0 +1,7 @@
+{
+  "events": [
+    {"type": "pass", "event_type": "pass"},
+    {"type": "shot", "event_type": "shot"},
+    {"type": "duel", "event_type": "duel"}
+  ]
+}

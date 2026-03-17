@@ -1,0 +1,382 @@
+=== DOMAIN KEYWORDS ===
+
+--- 04_CODE/hp_metric_engine_v2.py ---
+1:import json, sys, time, math
+12:    canon = json.load(open(CAN, "r", encoding="utf-8"))
+13:    seqd = json.load(open(SEQ, "r", encoding="utf-8"))
+16:    sequences = seqd.get("sequences") or []
+19:    total_sequences = len(sequences)
+24:    seq_dur = [s.get("duration",0.0) for s in sequences if isinstance(s.get("duration"), (int,float))]
+27:    prog = [abs(s.get("progression_x",0.0)) for s in sequences if isinstance(s.get("progression_x"), (int,float))]
+30:    direct = sum(1 for s in sequences if s.get("sequence_type") == "direct_attack")
+31:    sustained = sum(1 for s in sequences if s.get("sequence_type") == "sustained_possession")
+34:        "schema": "HPFA_METRICS_V2",
+37:        "metrics": {
+39:            "sequences_total": total_sequences,
+42:            "avg_sequence_duration": round(avg_seq_dur, 3),
+43:            "avg_sequence_progression_x": round(avg_prog, 3),
+44:            "direct_attack_sequence_rate": round(direct / max(total_sequences,1), 4),
+45:            "sustained_possession_sequence_rate": round(sustained / max(total_sequences,1), 4),
+46:            "shots_per_sequence": round(shots / max(total_sequences,1), 4),
+47:            "passes_per_sequence": round(passes / max(total_sequences,1), 4),
+51:    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+53:    print("OK: metrics=", len(out["metrics"]))
+
+--- 04_CODE/hp_metric_engine_v3.py ---
+1:import json
+7:    print("USAGE: hp_metric_engine_v3.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json]")
+14:REG = sys.argv[5] if len(sys.argv) >= 6 else "config/metric_registry_v1.json"
+22:def load_json(path: str):
+28:            return json.load(f)
+30:        block(f"json_load_error={path} err={e}")
+70:    canon = load_json(CAN)
+71:    seqd = load_json(SEQ)
+72:    regd = load_json(REG)
+75:    sequences = seqd.get("sequences") or []
+76:    registry = regd.get("metrics") or []
+80:    if not isinstance(sequences, list):
+81:        block("sequence.sequences is not a list")
+83:        block("registry.metrics is not a list")
+86:    total_sequences = len(sequences)
+91:    seq_durations = [fnum(s.get("duration")) for s in sequences]
+92:    seq_event_counts = [fnum(s.get("event_count")) for s in sequences]
+93:    seq_progressions = [abs(fnum(s.get("progression_x")) or 0.0) for s in sequences]
+95:    avg_sequence_duration = round(mean(seq_durations), 4)
+100:        1 for s in sequences
+104:        1 for s in sequences
+105:        if str(s.get("sequence_type") or "").strip() == "direct_attack"
+108:        1 for s in sequences
+109:        if str(s.get("sequence_type") or "").strip() == "sustained_possession"
+112:    registry_metrics = {
+113:        "SEQUENCE_COUNT": total_sequences,
+114:        "AVG_SEQUENCE_DURATION": avg_sequence_duration,
+117:        "HIGH_PROGRESSION_RATE": round(ratio(high_progression_n, total_sequences), 4),
+118:        "DIRECT_ATTACK_RATE": round(ratio(direct_attack_n, total_sequences), 4),
+119:        "SUSTAINED_BUILD_UP_RATE": round(ratio(sustained_build_up_n, total_sequences), 4),
+122:    legacy_metrics = {
+124:        "sequences_total": total_sequences,
+127:        "avg_sequence_duration": round(avg_sequence_duration, 3),
+128:        "avg_sequence_progression_x": round(avg_progression_distance, 3),
+129:        "direct_attack_sequence_rate": round(ratio(direct_attack_n, total_sequences), 4),
+130:        "sustained_possession_sequence_rate": round(ratio(sustained_build_up_n, total_sequences), 4),
+131:        "shots_per_sequence": round(ratio(shots_total, total_sequences), 4),
+132:        "passes_per_sequence": round(ratio(passes_total, total_sequences), 4),
+135:    registry_ids = [str(m.get("metric_id") or "").strip() for m in registry if str(m.get("metric_id") or "").strip()]
+136:    ready_now_ids = [rid for rid in registry_ids if rid in registry_metrics]
+137:    deferred_ids = [rid for rid in registry_ids if rid not in registry_metrics]
+140:        "schema": "HPFA_METRICS_V3",
+145:            "sequence": SEQ,
+149:            "registry_metric_count": len(registry_ids),
+150:            "ready_now_metric_count": len(ready_now_ids),
+151:            "deferred_metric_count": len(deferred_ids),
+152:            "ready_now_metric_ids": ready_now_ids,
+153:            "deferred_metric_ids": deferred_ids,
+155:        "metric_counts": {
+157:            "sequences_total": total_sequences,
+164:        "metrics": registry_metrics,
+165:        "legacy_metrics": legacy_metrics,
+169:        json.dump(out, f, ensure_ascii=False, indent=2)
+174:    print("OK: sequence_count=", total_sequences)
+176:        "SEQUENCE_COUNT",
+177:        "AVG_SEQUENCE_DURATION",
+184:        print(f"METRIC::{k}={registry_metrics.get(k)}")
+
+--- 04_CODE/hp_metric_engine_v4.py ---
+1:import json
+7:    print("USAGE: hp_metric_engine_v4.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json] [structure_json]")
+14:REG = sys.argv[5] if len(sys.argv) >= 6 else "config/metric_registry_v1.json"
+23:def load_json(path: str):
+29:            return json.load(f)
+31:        block(f"json_load_error={path} err={e}")
+34:def load_json_optional(path: str):
+42:            return json.load(f)
+84:    canon = load_json(CAN)
+85:    seqd = load_json(SEQ)
+86:    regd = load_json(REG)
+87:    strd = load_json_optional(STR)
+90:    sequences = seqd.get("sequences") or []
+91:    registry = regd.get("metrics") or []
+95:    if not isinstance(sequences, list):
+96:        block("sequence.sequences is not a list")
+98:        block("registry.metrics is not a list")
+101:    total_sequences = len(sequences)
+106:    seq_durations = [fnum(s.get("duration")) for s in sequences]
+107:    seq_event_counts = [fnum(s.get("event_count")) for s in sequences]
+108:    seq_progressions = [abs(fnum(s.get("progression_x")) or 0.0) for s in sequences]
+110:    avg_sequence_duration = round(mean(seq_durations), 4)
+115:        1 for s in sequences
+119:        1 for s in sequences
+120:        if str(s.get("sequence_type") or "").strip() == "direct_attack"
+123:        1 for s in sequences
+124:        if str(s.get("sequence_type") or "").strip() == "sustained_possession"
+127:    registry_metrics = {
+128:        "SEQUENCE_COUNT": total_sequences,
+129:        "AVG_SEQUENCE_DURATION": avg_sequence_duration,
+132:        "HIGH_PROGRESSION_RATE": round(ratio(high_progression_n, total_sequences), 4),
+133:        "DIRECT_ATTACK_RATE": round(ratio(direct_attack_n, total_sequences), 4),
+134:        "SUSTAINED_BUILD_UP_RATE": round(ratio(sustained_build_up_n, total_sequences), 4),
+137:    structure_metrics_loaded = []
+138:    structure_source = None
+141:        sm = strd.get("metrics") or {}
+145:            "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+148:                registry_metrics[k] = round(float(sm.get(k)), 4)
+149:                structure_metrics_loaded.append(k)
+150:        structure_source = STR if structure_metrics_loaded else None
+152:    legacy_metrics = {
+154:        "sequences_total": total_sequences,
+157:        "avg_sequence_duration": round(avg_sequence_duration, 3),
+158:        "avg_sequence_progression_x": round(avg_progression_distance, 3),
+159:        "direct_attack_sequence_rate": round(ratio(direct_attack_n, total_sequences), 4),
+160:        "sustained_possession_sequence_rate": round(ratio(sustained_build_up_n, total_sequences), 4),
+161:        "shots_per_sequence": round(ratio(shots_total, total_sequences), 4),
+162:        "passes_per_sequence": round(ratio(passes_total, total_sequences), 4),
+165:    registry_ids = [str(m.get("metric_id") or "").strip() for m in registry if str(m.get("metric_id") or "").strip()]
+166:    ready_now_ids = [rid for rid in registry_ids if rid in registry_metrics]
+167:    deferred_ids = [rid for rid in registry_ids if rid not in registry_metrics]
+170:        "schema": "HPFA_METRICS_V4",
+175:            "sequence": SEQ,
+177:            "structure": structure_source,
+180:            "registry_metric_count": len(registry_ids),
+181:            "ready_now_metric_count": len(ready_now_ids),
+182:            "deferred_metric_count": len(deferred_ids),
+183:            "ready_now_metric_ids": ready_now_ids,
+184:            "deferred_metric_ids": deferred_ids,
+186:        "structure_summary": {
+187:            "structure_metrics_loaded": structure_metrics_loaded,
+188:            "structure_metric_count": len(structure_metrics_loaded),
+189:            "proxy_only": True if structure_metrics_loaded else False,
+191:        "metric_counts": {
+193:            "sequences_total": total_sequences,
+200:        "metrics": registry_metrics,
+201:        "legacy_metrics": legacy_metrics,
+205:        json.dump(out, f, ensure_ascii=False, indent=2)
+210:    print("OK: structure_metric_count=", len(structure_metrics_loaded))
+212:        "SEQUENCE_COUNT",
+213:        "AVG_SEQUENCE_DURATION",
+221:        "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+223:        if k in registry_metrics:
+224:            print(f"METRIC::{k}={registry_metrics.get(k)}")
+
+--- 04_CODE/hp_metric_engine_v5.py ---
+1:import json
+7:    print("USAGE: hp_metric_engine_v5.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json] [structure_json] [pattern_json]")
+14:REG = sys.argv[5] if len(sys.argv) >= 6 else "config/metric_registry_v1.json"
+24:def load_json(path: str):
+30:            return json.load(f)
+32:        block(f"json_load_error={path} err={e}")
+35:def load_json_optional(path: str):
+43:            return json.load(f)
+85:    canon = load_json(CAN)
+86:    seqd = load_json(SEQ)
+87:    regd = load_json(REG)
+88:    strd = load_json_optional(STR)
+89:    patd = load_json_optional(PAT)
+92:    sequences = seqd.get("sequences") or []
+93:    registry = regd.get("metrics") or []
+97:    if not isinstance(sequences, list):
+98:        block("sequence.sequences is not a list")
+100:        block("registry.metrics is not a list")
+103:    total_sequences = len(sequences)
+108:    seq_durations = [fnum(s.get("duration")) for s in sequences]
+109:    seq_event_counts = [fnum(s.get("event_count")) for s in sequences]
+110:    seq_progressions = [abs(fnum(s.get("progression_x")) or 0.0) for s in sequences]
+112:    avg_sequence_duration = round(mean(seq_durations), 4)
+117:        1 for s in sequences
+121:        1 for s in sequences
+122:        if str(s.get("sequence_type") or "").strip() == "direct_attack"
+125:        1 for s in sequences
+126:        if str(s.get("sequence_type") or "").strip() == "sustained_possession"
+129:    registry_metrics = {
+130:        "SEQUENCE_COUNT": total_sequences,
+131:        "AVG_SEQUENCE_DURATION": avg_sequence_duration,
+134:        "HIGH_PROGRESSION_RATE": round(ratio(high_progression_n, total_sequences), 4),
+135:        "DIRECT_ATTACK_RATE": round(ratio(direct_attack_n, total_sequences), 4),
+136:        "SUSTAINED_BUILD_UP_RATE": round(ratio(sustained_build_up_n, total_sequences), 4),
+139:    structure_metrics_loaded = []
+141:        sm = strd.get("metrics") or {}
+145:            "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+148:                registry_metrics[k] = round(float(sm.get(k)), 4)
+149:                structure_metrics_loaded.append(k)
+151:    pattern_metrics_loaded = []
+153:        ps = patd.get("pattern_summary") or {}
+154:        pm = patd.get("pattern_metrics") or {}
+157:            registry_metrics["SWITCH_ATTACK_RATE"] = round(float(pm.get("SWITCH_ATTACK_RATE")), 4)
+158:            pattern_metrics_loaded.append("SWITCH_ATTACK_RATE")
+160:            registry_metrics["SWITCH_ATTACK_RATE"] = round(float(ps.get("switch_attack_rate")), 4)
+161:            pattern_metrics_loaded.append("SWITCH_ATTACK_RATE")
+163:        if isinstance(pm.get("AVG_PATTERN_CONFIDENCE"), (int, float)):
+164:            registry_metrics["AVG_PATTERN_CONFIDENCE"] = round(float(pm.get("AVG_PATTERN_CONFIDENCE")), 4)
+165:            pattern_metrics_loaded.append("AVG_PATTERN_CONFIDENCE")
+166:        elif isinstance(ps.get("avg_pattern_confidence"), (int, float)):
+167:            registry_metrics["AVG_PATTERN_CONFIDENCE"] = round(float(ps.get("avg_pattern_confidence")), 4)
+168:            pattern_metrics_loaded.append("AVG_PATTERN_CONFIDENCE")
+170:        if isinstance(pm.get("DEGRADED_PATTERN_RATE"), (int, float)):
+171:            registry_metrics["DEGRADED_PATTERN_RATE"] = round(float(pm.get("DEGRADED_PATTERN_RATE")), 4)
+172:            pattern_metrics_loaded.append("DEGRADED_PATTERN_RATE")
+173:        elif isinstance(ps.get("degraded_pattern_rate"), (int, float)):
+174:            registry_metrics["DEGRADED_PATTERN_RATE"] = round(float(ps.get("degraded_pattern_rate")), 4)
+175:            pattern_metrics_loaded.append("DEGRADED_PATTERN_RATE")
+177:    legacy_metrics = {
+179:        "sequences_total": total_sequences,
+182:        "avg_sequence_duration": round(avg_sequence_duration, 3),
+183:        "avg_sequence_progression_x": round(avg_progression_distance, 3),
+184:        "direct_attack_sequence_rate": round(ratio(direct_attack_n, total_sequences), 4),
+185:        "sustained_possession_sequence_rate": round(ratio(sustained_build_up_n, total_sequences), 4),
+186:        "shots_per_sequence": round(ratio(shots_total, total_sequences), 4),
+187:        "passes_per_sequence": round(ratio(passes_total, total_sequences), 4),
+190:    registry_ids = [str(m.get("metric_id") or "").strip() for m in registry if str(m.get("metric_id") or "").strip()]
+191:    ready_now_ids = [rid for rid in registry_ids if rid in registry_metrics]
+192:    deferred_ids = [rid for rid in registry_ids if rid not in registry_metrics]
+195:        "schema": "HPFA_METRICS_V5",
+200:            "sequence": SEQ,
+202:            "structure": STR if structure_metrics_loaded else None,
+203:            "pattern": PAT if pattern_metrics_loaded else None,
+206:            "registry_metric_count": len(registry_ids),
+207:            "ready_now_metric_count": len(ready_now_ids),
+208:            "deferred_metric_count": len(deferred_ids),
+209:            "ready_now_metric_ids": ready_now_ids,
+210:            "deferred_metric_ids": deferred_ids,
+212:        "structure_summary": {
+213:            "structure_metric_count": len(structure_metrics_loaded),
+214:            "structure_metric_ids": structure_metrics_loaded,
+215:            "proxy_only": True if structure_metrics_loaded else False,
+217:        "pattern_summary": {
+218:            "pattern_metric_count": len(pattern_metrics_loaded),
+219:            "pattern_metric_ids": pattern_metrics_loaded,
+221:        "metric_counts": {
+223:            "sequences_total": total_sequences,
+230:        "metrics": registry_metrics,
+231:        "legacy_metrics": legacy_metrics,
+235:        json.dump(out, f, ensure_ascii=False, indent=2)
+240:    print("OK: structure_metric_count=", len(structure_metrics_loaded))
+241:    print("OK: pattern_metric_count=", len(pattern_metrics_loaded))
+243:        "SEQUENCE_COUNT",
+244:        "AVG_SEQUENCE_DURATION",
+252:        "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+254:        "AVG_PATTERN_CONFIDENCE",
+255:        "DEGRADED_PATTERN_RATE",
+257:        if k in registry_metrics:
+258:            print(f"METRIC::{k}={registry_metrics.get(k)}")
+
+--- 04_CODE/hp_metric_engine_v6.py ---
+1:import json
+8:    print("USAGE: hp_metric_engine_v6.py <mid> <canonical_json> <sequence_json> <pattern_json> <metrics_v5_json> <out_json> [registry_json]")
+17:REG = sys.argv[7] if len(sys.argv) >= 8 else "config/hp_metric_registry_v2.json"
+25:def load_json(path: str):
+31:            return json.load(f)
+33:        block(f"json_load_error={path} err={e}")
+69:    canon = load_json(CAN)
+70:    seqd = load_json(SEQ)
+71:    patd = load_json(PAT)
+72:    met5 = load_json(MET5)
+73:    regd = load_json(REG)
+76:    sequences = seqd.get("sequences") or []
+77:    pattern_summary = patd.get("pattern_summary") or {}
+78:    pattern_metrics = patd.get("pattern_metrics") or {}
+79:    registry = regd.get("metrics") or []
+83:    if not isinstance(sequences, list):
+84:        block("sequence.sequences is not a list")
+86:        block("registry.metrics is not a list")
+88:    v5_metrics = (met5.get("metrics") or {}).copy()
+89:    if not isinstance(v5_metrics, dict):
+90:        block("metrics_v5.metrics is not a dict")
+92:    seq_durations = [fnum(s.get("duration")) for s in sequences]
+93:    seq_progressions = [abs(fnum(s.get("progression_x")) or 0.0) for s in sequences]
+94:    total_sequences = len(sequences)
+97:    shot_sequence_n = sum(
+98:        1 for s in sequences
+101:    shot_sequence_rate = round(ratio(shot_sequence_n, total_sequences), 4)
+104:    if isinstance(pattern_metrics.get("CHANNEL_CONCENTRATION"), (int, float)):
+105:        channel_concentration = round(float(pattern_metrics.get("CHANNEL_CONCENTRATION")), 4)
+106:    elif isinstance(pattern_summary.get("channel_concentration"), (int, float)):
+107:        channel_concentration = round(float(pattern_summary.get("channel_concentration")), 4)
+109:    direct_attack_rate = fnum(v5_metrics.get("DIRECT_ATTACK_RATE")) or 0.0
+110:    sustained_build_up_rate = fnum(v5_metrics.get("SUSTAINED_BUILD_UP_RATE")) or 0.0
+113:    sequence_duration_std = round(pstdev(seq_durations), 4)
+117:    v6_metrics = dict(v5_metrics)
+118:    v6_metrics["SHOT_SEQUENCE_RATE"] = shot_sequence_rate
+120:        v6_metrics["CHANNEL_CONCENTRATION"] = channel_concentration
+121:    v6_metrics["DIRECT_SUSTAINED_DELTA"] = direct_sustained_delta
+122:    v6_metrics["SEQUENCE_DURATION_STD"] = sequence_duration_std
+123:    v6_metrics["PROGRESSION_DISTANCE_STD"] = progression_distance_std
+124:    v6_metrics["EVENT_COUNT_RAW"] = event_count_raw
+127:        str(x.get("metric_id") or "").strip()
+129:        if str(x.get("metric_id") or "").strip()
+131:    ready_now_ids = [rid for rid in registry_ids if rid in v6_metrics]
+132:    deferred_ids = [rid for rid in registry_ids if rid not in v6_metrics]
+135:        "schema": "HPFA_METRICS_V6",
+140:            "sequence": SEQ,
+141:            "pattern": PAT,
+142:            "metrics_v5": MET5,
+146:            "registry_metric_count": len(registry_ids),
+147:            "ready_now_metric_count": len(ready_now_ids),
+148:            "deferred_metric_count": len(deferred_ids),
+149:            "ready_now_metric_ids": ready_now_ids,
+150:            "deferred_metric_ids": deferred_ids,
+154:            "new_metric_ids": [
+155:                "SHOT_SEQUENCE_RATE",
+158:                "SEQUENCE_DURATION_STD",
+163:        "metrics": v6_metrics,
+164:        "legacy_metrics": met5.get("legacy_metrics") or {},
+167:    out["upgraded_from"]["new_metric_ids"] = [
+168:        x for x in out["upgraded_from"]["new_metric_ids"] if x
+172:        json.dump(out, f, ensure_ascii=False, indent=2)
+180:        "SEQUENCE_COUNT",
+181:        "AVG_SEQUENCE_DURATION",
+189:        "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+191:        "AVG_PATTERN_CONFIDENCE",
+192:        "DEGRADED_PATTERN_RATE",
+193:        "SHOT_SEQUENCE_RATE",
+196:        "SEQUENCE_DURATION_STD",
+201:        print(f"METRIC::{k}={v6_metrics.get(k)}")
+
+--- 04_CODE/hp_metric_engine_v7.py ---
+1:import json
+8:    print("USAGE: hp_metric_engine_v7.py <mid> <metrics_v6_json> <temporal_metrics_json> <out_json> [registry_json]")
+15:REG = sys.argv[5] if len(sys.argv) >= 6 else "config/hp_metric_registry_v3.json"
+23:def load_json(path: str):
+29:            return json.load(f)
+31:        block(f"json_load_error={path} err={e}")
+35:    met6 = load_json(MET6)
+36:    tmp = load_json(TMP)
+37:    regd = load_json(REG)
+39:    base_metrics = met6.get("metrics") or {}
+40:    temporal_metrics = tmp.get("metrics") or {}
+41:    registry = regd.get("metrics") or []
+43:    if not isinstance(base_metrics, dict):
+44:        block("metrics_v6.metrics is not a dict")
+45:    if not isinstance(temporal_metrics, dict):
+46:        block("temporal_metrics.metrics is not a dict")
+48:        block("registry.metrics is not a list")
+50:    merged_metrics = {}
+51:    merged_metrics.update(base_metrics)
+52:    merged_metrics.update(temporal_metrics)
+55:        str(x.get("metric_id") or "").strip()
+57:        if str(x.get("metric_id") or "").strip()
+60:    ready_now_ids = [rid for rid in registry_ids if rid in merged_metrics]
+61:    deferred_ids = [rid for rid in registry_ids if rid not in merged_metrics]
+64:        "schema": "HPFA_METRICS_V7",
+68:            "metrics_v6": MET6,
+69:            "temporal_metrics_v1": TMP,
+73:            "registry_metric_count": len(registry_ids),
+74:            "ready_now_metric_count": len(ready_now_ids),
+75:            "deferred_metric_count": len(deferred_ids),
+76:            "ready_now_metric_ids": ready_now_ids,
+77:            "deferred_metric_ids": deferred_ids
+80:            "base_metric_count": len(base_metrics),
+81:            "temporal_metric_count": len(temporal_metrics),
+82:            "merged_metric_count": len(merged_metrics)
+84:        "metrics": merged_metrics,
+85:        "legacy_metrics": met6.get("legacy_metrics") or {},
+86:        "structure_summary": met6.get("structure_summary") or {},
+87:        "pattern_summary": met6.get("pattern_summary") or {},
+88:        "temporal_summary": tmp.get("summary") or {}
+92:        json.dump(out, f, ensure_ascii=False, indent=2)
+100:        "SHOT_SEQUENCE_RATE",
+103:        "SEQUENCE_DURATION_STD",
+109:        "TEMPO_PEAK_FREQUENCY_HZ",
+110:        "TEMPO_PEAK_PERIOD_SEC",
+111:        "TEMPO_SPECTRAL_ENTROPY",
+114:        "PHASE_TRANSITION_RATE",
+115:        "TEMPORAL_STATE_ENTROPY"
+117:        print(f"METRIC::{k}={merged_metrics.get(k)}")

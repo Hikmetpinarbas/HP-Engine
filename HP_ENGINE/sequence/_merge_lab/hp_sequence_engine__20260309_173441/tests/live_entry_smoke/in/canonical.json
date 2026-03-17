@@ -1,0 +1,11 @@
+{
+  "events": [
+    {"team_id": "A", "minute": 1, "second": 0,  "type": "pass"},
+    {"team_id": "A", "minute": 1, "second": 8,  "type": "carry"},
+    {"team_id": "A", "minute": 1, "second": 15, "type": "shot"},
+    {"team_id": "B", "minute": 2, "second": 1,  "type": "recovery"},
+    {"team_id": "B", "minute": 2, "second": 9,  "type": "pass"},
+    {"team_id": "B", "minute": 2, "second": 18, "type": "pass"},
+    {"team_id": "A", "minute": 3, "second": 2,  "type": "duel"}
+  ]
+}

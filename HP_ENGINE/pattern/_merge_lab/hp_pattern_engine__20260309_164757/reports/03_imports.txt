@@ -1,0 +1,10 @@
+=== IMPORTS ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py ---
+1:import json, sys, time
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py ---
+1:import json
+2:import sys
+3:import time
+4:from pathlib import Path

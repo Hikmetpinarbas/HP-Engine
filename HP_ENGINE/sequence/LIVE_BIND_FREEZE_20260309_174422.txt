@@ -1,0 +1,10 @@
+STATUS=SEQUENCE_LIVE_BIND_OK_REAL
+DATE=2026-03-09T17:44:23+03:00
+CANON=HP_ENGINE/sequence/_bind_ready/hp_sequence_engine.py
+LEGACY_ENTRYPOINTS_BOUND=
+- 04_CODE/hp_sequence_engine_v2.py
+
+SMOKE=
+- sequence=OK
+
+SAFE_RESTORE_POINT=archive/sequence_live_bind_20260309_174212/hp_sequence_engine_v2.py

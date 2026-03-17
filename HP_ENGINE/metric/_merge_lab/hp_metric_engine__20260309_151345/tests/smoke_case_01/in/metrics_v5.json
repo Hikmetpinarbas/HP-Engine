@@ -1,0 +1,8 @@
+{
+  "mid": "SMOKE_MID",
+  "layer": "base_metrics",
+  "counts": {
+    "total_events": 3,
+    "total_sequences": 2
+  }
+}

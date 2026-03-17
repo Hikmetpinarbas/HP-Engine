@@ -1,0 +1,10 @@
+version: v0_1
+rules:
+  sequence_total_min: 1
+  avg_events_per_sequence_warn_min: 4
+  avg_events_per_sequence_warn_max: 12
+  avg_duration_sec_warn_min: 4
+  avg_duration_sec_warn_max: 25
+  require_types:
+    - open_play
+    - transition

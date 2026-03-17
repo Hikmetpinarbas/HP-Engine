@@ -1,0 +1,126 @@
+--- 04_CODE/hp_metric_engine_v4.py	2026-03-08 14:43:33.408991770 +0300
++++ 04_CODE/hp_metric_engine_v5.py	2026-03-08 15:03:30.392583282 +0300
+@@ -4,7 +4,7 @@
+ from pathlib import Path
+ 
+ if len(sys.argv) < 5:
+-    print("USAGE: hp_metric_engine_v4.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json] [structure_json]")
++    print("USAGE: hp_metric_engine_v5.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json] [structure_json] [pattern_json]")
+     raise SystemExit(1)
+ 
+ MID = sys.argv[1]
+@@ -13,6 +13,7 @@
+ OUT = sys.argv[4]
+ REG = sys.argv[5] if len(sys.argv) >= 6 else "config/metric_registry_v1.json"
+ STR = sys.argv[6] if len(sys.argv) >= 7 else ""
++PAT = sys.argv[7] if len(sys.argv) >= 8 else ""
+ 
+ 
+ def block(msg: str):
+@@ -85,6 +86,7 @@
+     seqd = load_json(SEQ)
+     regd = load_json(REG)
+     strd = load_json_optional(STR)
++    patd = load_json_optional(PAT)
+ 
+     events = canon.get("events") or []
+     sequences = seqd.get("sequences") or []
+@@ -135,8 +137,6 @@
+     }
+ 
+     structure_metrics_loaded = []
+-    structure_source = None
+-
+     if isinstance(strd, dict):
+         sm = strd.get("metrics") or {}
+         for k in [
+@@ -144,10 +144,35 @@
+             "BOX_ENTRY_PROFILE_RATE",
+             "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+         ]:
+-            if k in sm and isinstance(sm.get(k), (int, float)):
++            if isinstance(sm.get(k), (int, float)):
+                 registry_metrics[k] = round(float(sm.get(k)), 4)
+                 structure_metrics_loaded.append(k)
+-        structure_source = STR if structure_metrics_loaded else None
++
++    pattern_metrics_loaded = []
++    if isinstance(patd, dict):
++        ps = patd.get("pattern_summary") or {}
++        pm = patd.get("pattern_metrics") or {}
++
++        if isinstance(pm.get("SWITCH_ATTACK_RATE"), (int, float)):
++            registry_metrics["SWITCH_ATTACK_RATE"] = round(float(pm.get("SWITCH_ATTACK_RATE")), 4)
++            pattern_metrics_loaded.append("SWITCH_ATTACK_RATE")
++        elif isinstance(ps.get("switch_attack_rate"), (int, float)):
++            registry_metrics["SWITCH_ATTACK_RATE"] = round(float(ps.get("switch_attack_rate")), 4)
++            pattern_metrics_loaded.append("SWITCH_ATTACK_RATE")
++
++        if isinstance(pm.get("AVG_PATTERN_CONFIDENCE"), (int, float)):
++            registry_metrics["AVG_PATTERN_CONFIDENCE"] = round(float(pm.get("AVG_PATTERN_CONFIDENCE")), 4)
++            pattern_metrics_loaded.append("AVG_PATTERN_CONFIDENCE")
++        elif isinstance(ps.get("avg_pattern_confidence"), (int, float)):
++            registry_metrics["AVG_PATTERN_CONFIDENCE"] = round(float(ps.get("avg_pattern_confidence")), 4)
++            pattern_metrics_loaded.append("AVG_PATTERN_CONFIDENCE")
++
++        if isinstance(pm.get("DEGRADED_PATTERN_RATE"), (int, float)):
++            registry_metrics["DEGRADED_PATTERN_RATE"] = round(float(pm.get("DEGRADED_PATTERN_RATE")), 4)
++            pattern_metrics_loaded.append("DEGRADED_PATTERN_RATE")
++        elif isinstance(ps.get("degraded_pattern_rate"), (int, float)):
++            registry_metrics["DEGRADED_PATTERN_RATE"] = round(float(ps.get("degraded_pattern_rate")), 4)
++            pattern_metrics_loaded.append("DEGRADED_PATTERN_RATE")
+ 
+     legacy_metrics = {
+         "events_total": total_events,
+@@ -167,14 +192,15 @@
+     deferred_ids = [rid for rid in registry_ids if rid not in registry_metrics]
+ 
+     out = {
+-        "schema": "HPFA_METRICS_V4",
++        "schema": "HPFA_METRICS_V5",
+         "mid": MID,
+         "created_at_unix": int(time.time()),
+         "inputs": {
+             "canonical": CAN,
+             "sequence": SEQ,
+             "registry": REG,
+-            "structure": structure_source,
++            "structure": STR if structure_metrics_loaded else None,
++            "pattern": PAT if pattern_metrics_loaded else None,
+         },
+         "registry_summary": {
+             "registry_metric_count": len(registry_ids),
+@@ -184,10 +210,14 @@
+             "deferred_metric_ids": deferred_ids,
+         },
+         "structure_summary": {
+-            "structure_metrics_loaded": structure_metrics_loaded,
+             "structure_metric_count": len(structure_metrics_loaded),
++            "structure_metric_ids": structure_metrics_loaded,
+             "proxy_only": True if structure_metrics_loaded else False,
+         },
++        "pattern_summary": {
++            "pattern_metric_count": len(pattern_metrics_loaded),
++            "pattern_metric_ids": pattern_metrics_loaded,
++        },
+         "metric_counts": {
+             "events_total": total_events,
+             "sequences_total": total_sequences,
+@@ -208,6 +238,7 @@
+     print("OK: registry_ready_now=", len(ready_now_ids))
+     print("OK: registry_deferred=", len(deferred_ids))
+     print("OK: structure_metric_count=", len(structure_metrics_loaded))
++    print("OK: pattern_metric_count=", len(pattern_metrics_loaded))
+     for k in [
+         "SEQUENCE_COUNT",
+         "AVG_SEQUENCE_DURATION",
+@@ -219,6 +250,9 @@
+         "DEEP_BUILD_UP_RATE",
+         "BOX_ENTRY_PROFILE_RATE",
+         "CENTRAL_PROGRESSION_STRUCTURE_RATE",
++        "SWITCH_ATTACK_RATE",
++        "AVG_PATTERN_CONFIDENCE",
++        "DEGRADED_PATTERN_RATE",
+     ]:
+         if k in registry_metrics:
+             print(f"METRIC::{k}={registry_metrics.get(k)}")

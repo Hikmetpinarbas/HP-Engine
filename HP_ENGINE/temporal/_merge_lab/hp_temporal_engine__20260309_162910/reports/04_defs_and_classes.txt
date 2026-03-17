@@ -1,0 +1,24 @@
+=== DEFS / CLASSES ===
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metric_engine_v1.py ---
+18:def block(msg: str):
+23:def load_json(path: str):
+34:def fnum(x):
+47:def clamp01(x: float) -> float:
+55:def as_float_array(x):
+65:def safe_rate_per_min(total_count: float, n_bins: int, bin_size_sec: float) -> float:
+72:def compute_fft_metrics(signal_arr: np.ndarray, bin_size_sec: float):
+133:def compute_attack_cluster_index(attack_arr: np.ndarray, bin_size_sec: float):
+151:def rolling_peak_periods(signal_arr: np.ndarray, bin_size_sec: float, n_windows: int = 4):
+172:def compute_rhythm_stability_index(signal_arr: np.ndarray, bin_size_sec: float):
+187:def moving_average(arr: np.ndarray, k: int = 5):
+195:def compute_phase_transition_rate(attack_arr: np.ndarray, press_arr: np.ndarray, bin_size_sec: float):
+232:def compute_signal_state_entropy(event_arr: np.ndarray, attack_arr: np.ndarray, press_arr: np.ndarray):
+259:def main():
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signal_factory_v1.py ---
+16:def block(msg: str):
+20:def load_json(path: Path):
+29:def fnum(x):
+37:def etype(ev):
+82:def histogram_or_zeros(times):

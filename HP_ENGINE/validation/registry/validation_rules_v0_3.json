@@ -1,0 +1,19 @@
+{
+  "require_observation_metric_ids": true,
+  "require_metric_summary": true,
+  "require_claim_pattern_link": true,
+  "require_claim_metric_link": true,
+  "require_intelligence_supporting_claims": true,
+  "required_intelligence_fields": [
+    "profile_summary",
+    "strengths",
+    "risk_signals",
+    "opponent_action_surface",
+    "supporting_claim_ids"
+  ],
+  "max_missing_observation_metric_links_warn": 0,
+  "claim_metric_missing_fail_threshold": 999999,
+  "claim_min_pattern_count": 1,
+  "claim_min_total_sample_size": 1,
+  "max_weak_evidence_claims_warn": 0
+}

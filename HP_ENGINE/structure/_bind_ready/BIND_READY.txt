@@ -1,0 +1,7 @@
+BIND_READY_DATE=2026-03-09T18:06:06+03:00
+SOURCE_LAB=HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622
+SAFE_RESTORE_POINT=archive/structure_live_bind_20260309_180605/hp_structure_proxy_engine_v1.py
+FILES=
+HP_ENGINE/structure/_bind_ready/BIND_READY.txt
+HP_ENGINE/structure/_bind_ready/hp_structure_engine.py
+HP_ENGINE/structure/_bind_ready/hp_structure_engine_v1_wrapper.sh

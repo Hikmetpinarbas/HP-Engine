@@ -1,0 +1,10 @@
+BIND_READY_DATE=2026-03-09T15:41:38+03:00
+SOURCE_LAB=HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345
+ACTIVE_BIND_NOT_DONE_YET=1
+
+FILES=
+HP_ENGINE/metric/_bind_ready/BIND_READY.txt
+HP_ENGINE/metric/_bind_ready/hp_metric_engine.py
+HP_ENGINE/metric/_bind_ready/hp_metric_engine_v5_wrapper.sh
+HP_ENGINE/metric/_bind_ready/hp_metric_engine_v6_wrapper.sh
+HP_ENGINE/metric/_bind_ready/hp_metric_engine_v7_wrapper.sh

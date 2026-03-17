@@ -1,0 +1,7 @@
+{
+  "pattern_metrics": {
+    "SWITCH_ATTACK_RATE": 0.28,
+    "AVG_PATTERN_CONFIDENCE": 0.81,
+    "DEGRADED_PATTERN_RATE": 0.09
+  }
+}

@@ -1,0 +1,120 @@
+--- 04_CODE/hp_metric_engine_v3.py	2026-03-08 14:38:23.288991888 +0300
++++ 04_CODE/hp_metric_engine_v4.py	2026-03-08 14:43:33.408991770 +0300
+@@ -4,7 +4,7 @@
+ from pathlib import Path
+ 
+ if len(sys.argv) < 5:
+-    print("USAGE: hp_metric_engine_v3.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json]")
++    print("USAGE: hp_metric_engine_v4.py <mid> <canonical_json> <sequence_json> <out_json> [registry_json] [structure_json]")
+     raise SystemExit(1)
+ 
+ MID = sys.argv[1]
+@@ -12,6 +12,7 @@
+ SEQ = sys.argv[3]
+ OUT = sys.argv[4]
+ REG = sys.argv[5] if len(sys.argv) >= 6 else "config/metric_registry_v1.json"
++STR = sys.argv[6] if len(sys.argv) >= 7 else ""
+ 
+ 
+ def block(msg: str):
+@@ -30,6 +31,19 @@
+         block(f"json_load_error={path} err={e}")
+ 
+ 
++def load_json_optional(path: str):
++    if not path:
++        return None
++    p = Path(path)
++    if not p.exists():
++        return None
++    try:
++        with open(p, "r", encoding="utf-8") as f:
++            return json.load(f)
++    except Exception:
++        return None
++
++
+ def etype(ev):
+     return (
+         str(
+@@ -70,6 +84,7 @@
+     canon = load_json(CAN)
+     seqd = load_json(SEQ)
+     regd = load_json(REG)
++    strd = load_json_optional(STR)
+ 
+     events = canon.get("events") or []
+     sequences = seqd.get("sequences") or []
+@@ -119,6 +134,21 @@
+         "SUSTAINED_BUILD_UP_RATE": round(ratio(sustained_build_up_n, total_sequences), 4),
+     }
+ 
++    structure_metrics_loaded = []
++    structure_source = None
++
++    if isinstance(strd, dict):
++        sm = strd.get("metrics") or {}
++        for k in [
++            "DEEP_BUILD_UP_RATE",
++            "BOX_ENTRY_PROFILE_RATE",
++            "CENTRAL_PROGRESSION_STRUCTURE_RATE",
++        ]:
++            if k in sm and isinstance(sm.get(k), (int, float)):
++                registry_metrics[k] = round(float(sm.get(k)), 4)
++                structure_metrics_loaded.append(k)
++        structure_source = STR if structure_metrics_loaded else None
++
+     legacy_metrics = {
+         "events_total": total_events,
+         "sequences_total": total_sequences,
+@@ -137,13 +167,14 @@
+     deferred_ids = [rid for rid in registry_ids if rid not in registry_metrics]
+ 
+     out = {
+-        "schema": "HPFA_METRICS_V3",
++        "schema": "HPFA_METRICS_V4",
+         "mid": MID,
+         "created_at_unix": int(time.time()),
+         "inputs": {
+             "canonical": CAN,
+             "sequence": SEQ,
+             "registry": REG,
++            "structure": structure_source,
+         },
+         "registry_summary": {
+             "registry_metric_count": len(registry_ids),
+@@ -152,6 +183,11 @@
+             "ready_now_metric_ids": ready_now_ids,
+             "deferred_metric_ids": deferred_ids,
+         },
++        "structure_summary": {
++            "structure_metrics_loaded": structure_metrics_loaded,
++            "structure_metric_count": len(structure_metrics_loaded),
++            "proxy_only": True if structure_metrics_loaded else False,
++        },
+         "metric_counts": {
+             "events_total": total_events,
+             "sequences_total": total_sequences,
+@@ -171,7 +207,7 @@
+     print("OK: wrote", OUT)
+     print("OK: registry_ready_now=", len(ready_now_ids))
+     print("OK: registry_deferred=", len(deferred_ids))
+-    print("OK: sequence_count=", total_sequences)
++    print("OK: structure_metric_count=", len(structure_metrics_loaded))
+     for k in [
+         "SEQUENCE_COUNT",
+         "AVG_SEQUENCE_DURATION",
+@@ -180,8 +216,12 @@
+         "HIGH_PROGRESSION_RATE",
+         "DIRECT_ATTACK_RATE",
+         "SUSTAINED_BUILD_UP_RATE",
++        "DEEP_BUILD_UP_RATE",
++        "BOX_ENTRY_PROFILE_RATE",
++        "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+     ]:
+-        print(f"METRIC::{k}={registry_metrics.get(k)}")
++        if k in registry_metrics:
++            print(f"METRIC::{k}={registry_metrics.get(k)}")
+ 
+ 
+ if __name__ == "__main__":

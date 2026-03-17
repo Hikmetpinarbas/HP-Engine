@@ -1,0 +1,50 @@
+{
+  "schema": "HPFA_SEQUENCE_MODEL_V3",
+  "mid": "LIVE_PAT_V3",
+  "sequences": [
+    {
+      "sequence_id": 1,
+      "team_id": "A",
+      "sequence_type": "attack_to_shot",
+      "passes": 1,
+      "shots": 1,
+      "progression_x": 60.0,
+      "start_zone": 7,
+      "end_zone": 11,
+      "transition_flag": true
+    },
+    {
+      "sequence_id": 2,
+      "team_id": "B",
+      "sequence_type": "transition_attack",
+      "passes": 4,
+      "shots": 0,
+      "progression_x": 26.0,
+      "start_zone": 14,
+      "end_zone": 9,
+      "transition_flag": true
+    },
+    {
+      "sequence_id": 3,
+      "team_id": "A",
+      "sequence_type": "contested_phase",
+      "passes": 0,
+      "shots": 0,
+      "progression_x": 1.0,
+      "start_zone": 9,
+      "end_zone": 15,
+      "transition_flag": false
+    },
+    {
+      "sequence_id": 4,
+      "team_id": "A",
+      "sequence_type": "sustained_possession",
+      "passes": 5,
+      "shots": 0,
+      "progression_x": 24.0,
+      "start_zone": 8,
+      "end_zone": 9,
+      "transition_flag": false
+    }
+  ]
+}

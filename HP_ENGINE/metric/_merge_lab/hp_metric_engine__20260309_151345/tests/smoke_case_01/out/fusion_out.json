@@ -1,0 +1,14 @@
+{
+  "mid": "SMOKE_MID",
+  "layer": "fusion_metrics",
+  "registry_attached": false,
+  "source_contract": {
+    "metrics_v6_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/metrics_v6.json",
+    "temporal_metrics_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/temporal_metrics.json",
+    "registry_json": null
+  },
+  "fusion_summary": {
+    "metrics_v6_present": true,
+    "temporal_present": true
+  }
+}

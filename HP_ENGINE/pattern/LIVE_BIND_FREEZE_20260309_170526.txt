@@ -1,0 +1,10 @@
+STATUS=PATTERN_LIVE_BIND_OK_REAL
+DATE=2026-03-09T17:05:27+03:00
+CANON=HP_ENGINE/pattern/_bind_ready/hp_pattern_engine.py
+LEGACY_ENTRYPOINTS_BOUND=
+- 04_CODE/hp_pattern_engine_v2.py
+
+SMOKE=
+- pattern=OK
+
+SAFE_RESTORE_POINT=archive/pattern_live_bind_20260309_164832/hp_pattern_engine_v2.py

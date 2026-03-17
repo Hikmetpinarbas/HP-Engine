@@ -1,0 +1,16 @@
+=== BASIC STATS ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py ---
+54 HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py
+1960 HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py
+8ab3d9a8f8c7dfb6f387cde0bd8dd34cca1cc1e3e22b880e50a80e206bd494c1  HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py ---
+320 HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py
+9601 HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py
+e7dc6dc1d23a9186483398fb8a452c6aed981a67858d7e76cef174d3484624d3  HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh ---
+37 HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh
+700 HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh
+ba63c043974fda71b48239f442e2e949a29310f868a2195e40bce99a7fd478cb  HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh

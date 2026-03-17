@@ -1,0 +1,334 @@
+=== OUTPUT PATHS ===
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/_nested_sequence.py ---
+1:"""A module containing the `_NestedSequence` protocol."""
+8:__all__ = ["_NestedSequence"]
+14:class _NestedSequence(Protocol[_T_co]):
+15:    """A protocol for representing nested sequences.
+19:    `_NestedSequence` currently does not work in combination with typevars,
+24:    collections.abc.Sequence
+25:        ABCs for read-only and mutable :term:`sequences`.
+33:        >>> from numpy._typing import _NestedSequence
+35:        >>> def get_dtype(seq: _NestedSequence[float]) -> np.dtype[np.float64]:
+57:    def __getitem__(self, index: int, /) -> "_T_co | _NestedSequence[_T_co]":
+65:    def __iter__(self, /) -> "Iterator[_T_co | _NestedSequence[_T_co]]":
+69:    def __reversed__(self, /) -> "Iterator[_T_co | _NestedSequence[_T_co]]":
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder.py ---
+45:        print("Usage: hp_engine_sequence_builder.py <event_csv> <gap_seconds_int>")
+81:    # Fail-closed: empty team rows are dropped (they break possession/sequence logic)
+91:    sequences = []
+94:        "sequence_id": seq_id,
+122:            sequences.append(cur)
+125:                "sequence_id": seq_id,
+135:    sequences.append(cur)
+138:    out_dir.mkdir(parents=True, exist_ok=True)
+141:        "artifact": "sequence_builder_v1",
+146:        "sequence_count": int(len(sequences)),
+147:        "note": "Heuristic sequences: same-team continuity + time gap; not true possession without ball/receiver."
+150:    out_json = out_dir / f"sequences_v1_gap{gap_s}.summary.json"
+151:    out_jsonl = out_dir / f"sequences_v1_gap{gap_s}.jsonl"
+153:    out_json.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+154:    with out_jsonl.open("w", encoding="utf-8") as f:
+155:        for s in sequences:
+156:            f.write(json.dumps(s, ensure_ascii=False) + "\n")
+158:    print("=== SEQUENCE BUILDER OK ===")
+159:    print(f"summary={out_json}")
+160:    print(f"sequences={out_jsonl}")
+161:    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder_v2.py ---
+46:        print("Usage: hp_engine_sequence_builder_v2.py <event_csv> <gap_seconds_int>")
+111:    sequences = []
+116:            "sequence_id": seq_id,
+145:        # If current sequence already ended by a break, force new
+147:            sequences.append(cur)
+150:                "sequence_id": seq_id,
+177:            # end previous sequence (reason: switch_team or time_gap)
+179:            sequences.append(cur)
+182:                "sequence_id": seq_id,
+198:    sequences.append(cur)
+202:    for s in sequences:
+207:    out_dir.mkdir(parents=True, exist_ok=True)
+210:        "artifact": "sequence_builder_v2",
+213:        "sequence_count": int(len(sequences)),
+216:        "note": "Heuristic possession-like sequences. Uses actions.json group. End reasons include shot_actual/turnover/recovery/stoppage/phase_marker or switch_team/time_gap."
+219:    out_json = out_dir / f"sequences_v2_gap{gap_s}.summary.json"
+220:    out_json.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+222:    out_jsonl = out_dir / f"sequences_v2_gap{gap_s}.jsonl"
+223:    with out_jsonl.open("w", encoding="utf-8") as f:
+224:        for s in sequences:
+225:            f.write(json.dumps(s, ensure_ascii=False) + "\n")
+227:    print("=== SEQUENCE BUILDER V2 OK ===")
+228:    print(f"summary={out_json}")
+229:    print(f"sequences={out_jsonl}")
+230:    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v1.py ---
+9:    with path.open("r", encoding="utf-8") as f:
+37:        print("Usage: hp_engine_sequence_efficiency_v1.py <sequence_rows_jsonl> <out_tag>")
+48:        "team","sequence_id","pass_events_n","shot_actual_events_n",
+73:            "sequences_n": 0,
+74:            "shot_sequences_n": 0,
+75:            "no_shot_sequences_n": 0,
+84:        t["sequences_n"] += 1
+89:            t["shot_sequences_n"] += 1
+93:            t["no_shot_sequences_n"] += 1
+102:        seq = t["sequences_n"]
+103:        shot_seq = t["shot_sequences_n"]
+107:            "sequences_n": seq,
+108:            "shot_sequences_n": shot_seq,
+109:            "no_shot_sequences_n": t["no_shot_sequences_n"],
+110:            "shot_sequence_share_pct": share,
+115:            "median_passes_in_shot_sequences": med(t["passes_in_shot_seqs"]),
+116:            "median_passes_in_no_shot_sequences": med(t["passes_in_no_shot_seqs"]),
+117:            "median_turnovers_in_shot_sequences": med(t["turnovers_in_shot_seqs"]),
+118:            "median_turnovers_in_no_shot_sequences": med(t["turnovers_in_no_shot_seqs"]),
+122:        "artifact": "sequence_efficiency_v1",
+135:    out_dir.mkdir(parents=True, exist_ok=True)
+136:    out_path = out_dir / f"sequence_efficiency_v1__{tag}.summary.json"
+137:    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+139:    print("=== SEQUENCE EFFICIENCY OK ===")
+140:    print(f"output={out_path}")
+141:    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v2.py ---
+9:    with path.open("r", encoding="utf-8") as f:
+52:        print("Usage: hp_engine_sequence_efficiency_v2.py <sequence_rows_jsonl> <out_tag>")
+63:        "team","sequence_id","pass_events_n","shot_actual_events_n",
+89:            "sequences_n": 0,
+90:            "shot_sequences_n": 0,
+91:            "no_shot_sequences_n": 0,
+93:            "pass0_sequences_n": 0,
+94:            "pass_ge1_sequences_n": 0,
+108:        t["sequences_n"] += 1
+113:            t["pass0_sequences_n"] += 1
+115:            t["pass_ge1_sequences_n"] += 1
+118:            t["shot_sequences_n"] += 1
+124:            t["no_shot_sequences_n"] += 1
+135:        seq = t["sequences_n"]
+136:        shot_seq = t["shot_sequences_n"]
+139:        pass_ge1 = t["pass_ge1_sequences_n"]
+143:            "sequences_n": seq,
+144:            "shot_sequences_n": shot_seq,
+145:            "no_shot_sequences_n": t["no_shot_sequences_n"],
+146:            "shot_sequence_share_pct": share_shot,
+148:            "pass0_sequences_n": t["pass0_sequences_n"],
+149:            "pass_ge1_sequences_n": pass_ge1,
+150:            "pass_ge1_sequence_share_pct": share_pass_ge1,
+156:            "median_passes_in_shot_sequences": med(t["passes_in_shot_seqs"]),
+157:            "median_passes_in_no_shot_sequences": med(t["passes_in_no_shot_seqs"]),
+160:            "median_passes_in_shot_sequences_cond_nonzero": med(t["passes_in_shot_seqs_nonzero"]),
+161:            "median_passes_in_no_shot_sequences_cond_nonzero": med(t["passes_in_no_shot_seqs_nonzero"]),
+164:            "p75_passes_in_shot_sequences": pctl(t["passes_in_shot_seqs"], 75),
+165:            "p75_passes_in_no_shot_sequences": pctl(t["passes_in_no_shot_seqs"], 75),
+167:            "median_turnovers_in_shot_sequences": med(t["turnovers_in_shot_seqs"]),
+168:            "median_turnovers_in_no_shot_sequences": med(t["turnovers_in_no_shot_seqs"]),
+173:        "artifact": "sequence_efficiency_v2",
+182:        "note": "Median can be 0 because most heuristic sequences contain no pass. Use pass_ge1_share + conditional medians for narrative."
+186:    out_dir.mkdir(parents=True, exist_ok=True)
+187:    out_path = out_dir / f"sequence_efficiency_v2__{tag}.summary.json"
+188:    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+190:    print("=== SEQUENCE EFFICIENCY V2 OK ===")
+191:    print(f"output={out_path}")
+192:    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_summary_v1.py ---
+64:        print("Usage: hp_engine_sequence_summary_v1.py <event_csv> <sequences_jsonl> <out_tag>")
+74:        raise SystemExit(f"[FAIL-CLOSED] missing sequences_jsonl: {seq_jsonl}")
+122:    # read sequences
+124:    with seq_jsonl.open("r", encoding="utf-8") as f:
+130:        raise SystemExit("[FAIL-CLOSED] sequences file empty")
+160:            "sequence_id": int(s.get("sequence_id")),
+176:            "sequences_n": 0, "events_n": 0,
+183:        ta["sequences_n"] += 1
+202:    out_dir.mkdir(parents=True, exist_ok=True)
+205:        "artifact": "sequence_summary_v1",
+207:        "input_sequences_n": int(len(seqs)),
+210:        "note": "sequence=heuristic; shot_actual strict (İsabetli/İsabetsiz Şutlar), involvement=context marker."
+213:    summary_path = out_dir / f"sequence_summary_v1__{out_tag}.summary.json"
+214:    rows_path = out_dir / f"sequence_summary_v1__{out_tag}.jsonl"
+216:    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+217:    with rows_path.open("w", encoding="utf-8") as f:
+219:            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+221:    print("=== SEQUENCE SUMMARY OK ===")
+224:    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_patch_sequence_truth_reconcile_v2.sh ---
+4:FILE="$HOME/hpfa/tools/hp_sequence_truth_reconcile_v1.py"
+20:seq_sequences = num(metrics.get("sequences_total"))''',
+25:seq_sequences = metrics.get("sequences_total", None)'''
+29:'''    "sequence_context": {
+31:        "sequences_total": seq_sequences,
+35:'''    "sequence_context": {
+37:        "sequences_total": seq_sequences,
+45:print("OK: patch_sequence_truth_reconcile_v2_pass")
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_run_sequence_v1.sh ---
+9:[ -n "$MATCH_ID" ] || { echo "BLOCK: usage: hp_run_sequence_v1.sh <MATCH_ID> <CANONICAL_CSV>" 1>&2; exit 2; }
+12:bash "$HOME/hpfa/tools/sequence/hp_sequence_segmenter_v1.sh" "$MATCH_ID" "$SRC_CSV"
+15:echo "OK: preview_sequences"
+16:sed -n '1,40p' "$OUT_DIR/sequences.csv"
+18:sed -n '1,80p' "$OUT_DIR/sequence_report.json"
+19:echo "OK: hp_run_sequence_v1_pass"
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_engine_v2.py ---
+48:    qtxt = json.dumps(q, ensure_ascii=False).lower()
+99:        "sequence_id": sid,
+111:        "sequence_type": stype
+115:    d = json.load(open(INP, "r", encoding="utf-8"))
+120:    sequences = []
+132:            sequences.append(cur)
+140:            sequences.append(cur)
+145:        sequences.append(cur)
+148:        "schema": "HPFA_SEQUENCE_MODEL_V2",
+154:            "sequences_out": len(sequences)
+156:        "sequences": [summarize(seq, i+1) for i,seq in enumerate(sequences)]
+159:    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+162:    print("OK: sequences_out=", len(sequences))
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_segmenter_v1.sh ---
+9:[ -n "$MATCH_ID" ] || { echo "BLOCK: usage: hp_sequence_segmenter_v1.sh <MATCH_ID> <CANONICAL_CSV>" 1>&2; exit 2; }
+14:mkdir -p "$OUT_DIR"
+18:SEQ_CSV="$OUT_DIR/sequences.csv"
+19:SEQ_EVENTS="$OUT_DIR/sequence_events.csv"
+20:SEQ_REPORT="$OUT_DIR/sequence_report.json"
+21:SEQ_GATES="$OUT_DIR/sequence_gate_results.json"
+22:SEQ_AUDIT="$OUT_DIR/sequence_audit.log"
+24:EVENT_MAP="$HP_CONTRACTS/sequence/hpfa_event_class_map_v1.tsv"
+25:BOUNDARY_MAP="$HP_CONTRACTS/sequence/hpfa_boundary_lexicon_v1.tsv"
+38:src, out_json, req = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
+39:with open(src, encoding="utf-8") as f:
+49:with open(out_json, "w", encoding="utf-8") as f:
+50:    json.dump(out, f, ensure_ascii=False, indent=2)
+71:with open(src, encoding="utf-8") as f:
+75:with open(dst, "w", encoding="utf-8", newline="") as f:
+90:with open(event_map_path, encoding="utf-8") as f:
+96:with open(boundary_map_path, encoding="utf-8") as f:
+101:with open(src, encoding="utf-8") as f:
+113:with open(dst, "w", encoding="utf-8", newline="") as f:
+121:# --- sequence segmentation skeleton ---
+142:rows = list(csv.DictReader(open(src, encoding="utf-8")))
+156:        "sequence_id": f"seq_{seq_num:06d}",
+176:        "is_restart_sequence": "true" if row.get("boundary_type") == "restart" else "false",
+248:        "sequence_id": current["sequence_id"],
+267:    "sequence_id","match_id","team_id","period","start_event_uid","end_event_uid",
+271:    "terminal_result","end_reason","start_reason","is_restart_sequence",
+275:with open(seq_csv, "w", encoding="utf-8", newline="") as f:
+280:seq_event_fields = ["sequence_id","event_uid","team_id","action","event_class","t_start_sec","x","y"]
+281:with open(seq_events_csv, "w", encoding="utf-8", newline="") as f:
+286:print(f"OK: sequences={len(seqs)}")
+287:print(f"OK: sequence_events={len(seq_events)}")
+290:echo "OK: sequences=$SEQ_CSV" | tee -a "$SEQ_AUDIT"
+291:echo "OK: sequence_events=$SEQ_EVENTS" | tee -a "$SEQ_AUDIT"
+293:# --- sequence report summary ---
+297:rows = list(csv.DictReader(open(src, encoding="utf-8")))
+302:    "sequences_total": len(rows),
+306:with open(dst, "w", encoding="utf-8") as f:
+307:    json.dump(out, f, ensure_ascii=False, indent=2)
+311:echo "OK: sequence_report=$SEQ_REPORT" | tee -a "$SEQ_AUDIT"
+312:echo "OK: hp_sequence_segmenter_v1_pass" | tee -a "$SEQ_AUDIT"
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_truth_reconcile_v1.py ---
+8:    print("BLOCK: usage: hp_sequence_truth_reconcile_v1.py <EVENT_MID>", file=sys.stderr)
+14:HP_OUTPUT = Path((os.environ.get("HP_OUTPUT") or (HOME / "hpfa" / "09_OUTPUT")).strip())
+15:OUT_DIR = HP_OUTPUT / MID
+16:OUT_DIR.mkdir(parents=True, exist_ok=True)
+58:    # fail-closed mantık: semantic var, sequence 0 ise kritik
+75:seq_sequences = metrics.get("sequences_total", None)
+87:    "sequence_value": seq_passes,
+92:    "reason": "semantic layer pas görüyor ama sequence-first katman pas sayamıyorsa üst metrik omurgası eksiktir"
+97:    "sequence_value": seq_shots,
+102:    "reason": "semantic layer şut görüyor ama sequence-first katman şut sayamıyorsa aksiyon sınıflaması eksiktir"
+113:    summary_lines.append("Sequence-first ve semantic truth arasında kritik çelişki yok.")
+115:    summary_lines.append("Sequence-first ve semantic truth arasında orta düzey fark var; yorum dikkatli okunmalı.")
+117:    summary_lines.append("Sequence-first ve semantic truth arasında kritik uyumsuzluk var; üst rapor omurgası tam güvenilir değil.")
+120:    summary_lines.append("passes_total metriği sequence-first katmanda 0 kaldığı için build-up ve circulation üst katmanı eksik çalışıyor.")
+122:    summary_lines.append("shots_total metriği sequence-first katmanda 0 kaldığı için tehdit/bitiricilik üst katmanı eksik çalışıyor.")
+127:    "sequence_metrics_source": str(metrics_path),
+129:    "sequence_context": {
+131:        "sequences_total": seq_sequences,
+147:        "sequence metric engine ile semantic mapping alanları karşılaştırılmalı"
+152:out_path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+157:print("OK: sequence_truth_reconcile_pass")
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession_dv.py ---
+35:    with path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+40:    path.parent.mkdir(parents=True, exist_ok=True)
+41:    with path.open("w", encoding="utf-8", newline="") as f:
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possessions.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq01_add_possession_segmentation.sh ---
+7:mkdir -p src/hpfa/sequence
+8:mkdir -p tests
+10:cat > src/hpfa/sequence/segment.py <<'PY'
+102:    Output: list of dicts with added 'possession_id' (int).
+230:from hpfa.sequence.segment import segment_possessions, summarize_possessions, SegPolicy
+279:python -m py_compile src/hpfa/sequence/segment.py
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq04_add_possession_dv_summary.sh ---
+6:mkdir -p src/hpfa/sequence
+7:mkdir -p tests
+8:mkdir -p tools
+10:cat > src/hpfa/sequence/possession_dv.py <<'PY'
+45:    with path.open("r", encoding="utf-8", errors="replace", newline="") as f:
+50:    path.parent.mkdir(parents=True, exist_ok=True)
+51:    with path.open("w", encoding="utf-8", newline="") as f:
+212:from hpfa.sequence.possession_dv import run_seq04
+245:from hpfa.sequence.possession_dv import summarize_possessions_dv
+266:python -m py_compile src/hpfa/sequence/possession_dv.py
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequence.py ---
+11:class Sequence(Descriptor):
+13:    A sequence (list or tuple) that may only contain objects of the declared
+26:            raise TypeError("Value must be a sequence")
+36:        Convert the sequence represented by the descriptor to an XML element
+48:class UniqueSequence(Sequence):
+56:class ValueSequence(Sequence):
+58:    A sequence of primitive types that are stored as a single attribute.
+76:class NestedSequence(Sequence):
+78:    Wrap a sequence in an containing object
+97:class MultiSequence(Sequence):
+99:    Sequences can contain objects with different tags
+104:            raise ValueError("Value must be a sequence")
+111:        Convert the sequence represented by the descriptor to an XML element
+118:class MultiSequencePart(Alias):
+120:    Allow a multisequence to be built up from parts
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequences.py ---
+10:class Sequence:
+11:    sequence_id: str
+20:def segment_sequences(
+23:) -> List[Sequence]:
+25:    Lite sequence segmentation:
+28:    sequences: List[Sequence] = []
+41:                sequences.append(
+42:                    Sequence(
+43:                        sequence_id=f"{p.possession_id}_seq_{seq_idx}",
+57:        sequences.append(
+58:            Sequence(
+59:                sequence_id=f"{p.possession_id}_seq_{seq_idx}",
+69:    return sequences
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_possession.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seed_sequence.py ---
+2:from numpy.random import SeedSequence
+7:    """ Check that SeedSequence generates data the same as the C++ reference.
+23:    outputs = [
+35:    outputs64 = [
+47:    for seed, expected, expected64 in zip(inputs, outputs, outputs64):
+49:        ss = SeedSequence(seed)
+61:    ss0 = SeedSequence(42)
+62:    ss1 = SeedSequence(42 << 32)
+72:    assert_array_equal(SeedSequence(42).generate_state(4), expected42)
+78:        SeedSequence(42, spawn_key=(0,)).generate_state(4),
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq01_possession_segmentation.py ---
+3:from hpfa.sequence.segment import segment_possessions, summarize_possessions, SegPolicy
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq04_possession_dv.py ---
+3:from hpfa.sequence.possession_dv import summarize_possessions_dv

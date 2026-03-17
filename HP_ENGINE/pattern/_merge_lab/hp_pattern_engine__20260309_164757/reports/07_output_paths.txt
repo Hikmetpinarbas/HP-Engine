@@ -1,0 +1,19 @@
+=== OUTPUT / WRITE PATHS ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py ---
+9:    seqd = json.load(open(SEQ, "r", encoding="utf-8"))
+10:    grfd = json.load(open(GRF, "r", encoding="utf-8"))
+49:    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py ---
+7:    print("USAGE: hp_pattern_engine_v2.py <mid> <sequence_json> <graph_json> <out_json>")
+29:        with open(p, "r", encoding="utf-8") as f:
+279:    pattern_summary = {
+299:        "pattern_summary": pattern_summary,
+300:        "pattern_metrics": {
+309:    with open(OUT, "w", encoding="utf-8") as f:
+310:        json.dump(out, f, ensure_ascii=False, indent=2)
+315:    for k, v in pattern_summary.items():
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh ---
+12:GRF="09_OUTPUT/${MID}/tactical_graph.json"

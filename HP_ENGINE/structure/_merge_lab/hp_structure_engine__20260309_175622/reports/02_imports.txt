@@ -1,0 +1,34 @@
+=== IMPORTS ===
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/_data_structures.py ---
+32:import logging
+33:import re
+34:from io import BytesIO
+35:from typing import Any, Dict, Iterable, List, Optional, Tuple, Union, cast
+37:from .._protocols import PdfWriterProtocol
+38:from .._utils import (
+50:from ..constants import (
+54:from ..constants import FilterTypes as FT
+55:from ..constants import OutlineFontFlag
+56:from ..constants import StreamAttributes as SA
+57:from ..constants import TypArguments as TA
+58:from ..constants import TypFitArguments as TF
+59:from ..errors import STREAM_TRUNCATED_PREMATURELY, PdfReadError, PdfStreamError
+60:from ._base import (
+70:from ._fit import Fit
+71:from ._utils import read_hex_string_from_stream, read_string_from_stream
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/_structures.py ---
+5:import typing
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/hp_structure_proxy_engine_v1.py ---
+1:import json
+2:import sys
+3:import time
+4:from pathlib import Path
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/hp_structure_v1_from_rebuild.sh ---
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/structures.py ---
+8:from collections import OrderedDict
+10:from .compat import Mapping, MutableMapping

@@ -1,0 +1,109 @@
+{
+  "diagnoses": {
+    "channel_build_up_release": {
+      "diagnosis_type": "build_up_structural_signal",
+      "treatment_hint": "kanal bağlantısını erken boz",
+      "text_template": "Takım kanal bazlı build-up yapısı gösterdi.",
+      "confidence_boost": 0.05,
+      "impact_boost": 0.05,
+      "risk_signal": false,
+      "stability_signal": true,
+      "falsifiers": [
+        "channel_pattern_repetition_weakens"
+      ],
+      "invalidators": [
+        "opponent_channel_lock_adjustment"
+      ]
+    },
+    "central_or_deep_build_up_link": {
+      "diagnosis_type": "build_up_structural_signal",
+      "treatment_hint": "ilk merkez bağlantıyı daralt",
+      "text_template": "Takım merkez/derin build-up bağlantısı gösterdi.",
+      "confidence_boost": 0.05,
+      "impact_boost": 0.05,
+      "risk_signal": false,
+      "stability_signal": true,
+      "falsifiers": [
+        "central_link_repetition_weakens"
+      ],
+      "invalidators": [
+        "opponent_central_compaction_change"
+      ]
+    },
+    "progression_lane_repetition": {
+      "diagnosis_type": "progression_route_signal",
+      "treatment_hint": "ilerleme koridorunu daralt",
+      "text_template": "Takım tekrar eden ilerleme hattı gösterdi.",
+      "confidence_boost": 0.05,
+      "impact_boost": 0.05,
+      "risk_signal": false,
+      "stability_signal": true,
+      "falsifiers": [
+        "progression_lane_repetition_weakens"
+      ],
+      "invalidators": [
+        "opponent_lane_block_adjustment"
+      ]
+    },
+    "deep_regain_launch": {
+      "diagnosis_type": "transition_attack_tendency",
+      "treatment_hint": "ilk çıkış pasını geciktir",
+      "text_template": "Takım derin bölgeden geçiş başlatma eğilimi gösterdi.",
+      "confidence_boost": 0.05,
+      "impact_boost": 0.05,
+      "risk_signal": true,
+      "stability_signal": false,
+      "falsifiers": [
+        "deep_regain_count_drops"
+      ],
+      "invalidators": [
+        "opponent_rest_defense_settles"
+      ]
+    },
+    "channel_transition_release": {
+      "diagnosis_type": "transition_attack_tendency",
+      "treatment_hint": "kanal geçişini erken kapat",
+      "text_template": "Takım kanal bazlı geçiş hücumu eğilimi gösterdi.",
+      "confidence_boost": 0.05,
+      "impact_boost": 0.05,
+      "risk_signal": true,
+      "stability_signal": false,
+      "falsifiers": [
+        "channel_transition_repeat_drops"
+      ],
+      "invalidators": [
+        "opponent_channel_recovery_improves"
+      ]
+    },
+    "pressing_direction_bias": {
+      "diagnosis_type": "pressing_bias_signal",
+      "treatment_hint": "yönlendirilen çıkışı tersle",
+      "text_template": "Takım baskı yönlendirme eğilimi gösterdi.",
+      "confidence_boost": 0.04,
+      "impact_boost": 0.04,
+      "risk_signal": true,
+      "stability_signal": false,
+      "falsifiers": [
+        "pressing_direction_repeat_drops"
+      ],
+      "invalidators": [
+        "opponent_escape_route_changes"
+      ]
+    },
+    "generic_pattern_repetition": {
+      "diagnosis_type": "contextual_activity_signal",
+      "treatment_hint": null,
+      "text_template": "Takım ilgili bağlamda genel tekrar sinyali gösterdi.",
+      "confidence_boost": 0.03,
+      "impact_boost": 0.03,
+      "risk_signal": false,
+      "stability_signal": false,
+      "falsifiers": [
+        "generic_repeat_signal_weakens"
+      ],
+      "invalidators": [
+        "context_relevance_drops"
+      ]
+    }
+  }
+}

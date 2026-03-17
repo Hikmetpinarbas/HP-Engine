@@ -1,0 +1,23 @@
+{
+  "mid": "SMOKE_MID",
+  "layer": "base_metrics",
+  "counts": {
+    "total_events": 3,
+    "total_sequences": 2
+  },
+  "event_type_counts": {
+    "pass": 1,
+    "shot": 1,
+    "duel": 1
+  },
+  "registry_attached": false,
+  "structure_attached": false,
+  "pattern_attached": false,
+  "source_contract": {
+    "canonical_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/canonical.json",
+    "sequence_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/sequence.json",
+    "registry_json": null,
+    "structure_json": null,
+    "pattern_json": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "events": [
+    {"event_id": 1, "team_id": "A", "minute": 1, "second": 0,  "type": "recovery", "x": 28, "y": 45},
+    {"event_id": 2, "team_id": "A", "minute": 1, "second": 4,  "type": "pass",     "x": 28, "y": 45, "end_x": 41, "end_y": 43},
+    {"event_id": 3, "team_id": "A", "minute": 1, "second": 8,  "type": "carry",    "x": 41, "y": 43, "end_x": 56, "end_y": 41},
+    {"event_id": 4, "team_id": "A", "minute": 1, "second": 13, "type": "shot",     "x": 56, "y": 41, "end_x": 88, "end_y": 44},
+
+    {"event_id": 5, "team_id": "B", "minute": 2, "second": 1,  "type": "recovery", "x": 35, "y": 55},
+    {"event_id": 6, "team_id": "B", "minute": 2, "second": 6,  "type": "pass",     "x": 35, "y": 55, "end_x": 42, "end_y": 51},
+    {"event_id": 7, "team_id": "B", "minute": 2, "second": 12, "type": "pass",     "x": 42, "y": 51, "end_x": 47, "end_y": 48},
+    {"event_id": 8, "team_id": "B", "minute": 2, "second": 19, "type": "pass",     "x": 47, "y": 48, "end_x": 54, "end_y": 47},
+    {"event_id": 9, "team_id": "B", "minute": 2, "second": 27, "type": "pass",     "x": 54, "y": 47, "end_x": 61, "end_y": 46},
+
+    {"event_id": 10, "team_id": "A", "minute": 3, "second": 2, "type": "duel",     "x": 52, "y": 49},
+    {"event_id": 11, "team_id": "A", "minute": 3, "second": 5, "type": "duel",     "x": 53, "y": 50}
+  ]
+}

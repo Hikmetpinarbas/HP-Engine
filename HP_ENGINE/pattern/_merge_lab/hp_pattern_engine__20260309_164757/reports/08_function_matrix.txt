@@ -1,0 +1,13 @@
+=== FUNCTION MATRIX ===
+hp_pattern_engine_v1.py main
+hp_pattern_engine_v2.py add_active
+hp_pattern_engine_v2.py add_degraded
+hp_pattern_engine_v2.py block
+hp_pattern_engine_v2.py confidence_from_margin
+hp_pattern_engine_v2.py degraded_confidence_from_gap
+hp_pattern_engine_v2.py fnum
+hp_pattern_engine_v2.py load_json
+hp_pattern_engine_v2.py main
+hp_pattern_engine_v2.py mean
+hp_pattern_engine_v2.py ratio
+hp_pattern_engine_v2.py zone_col

@@ -1,0 +1,7 @@
+STATUS=STRUCTURE_BIND_ATTEMPT_DONE
+DATE=2026-03-09T18:06:06+03:00
+LAB=HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622
+CANON=HP_ENGINE/structure/_bind_ready/hp_structure_engine.py
+SAFE_RESTORE_POINT=archive/structure_live_bind_20260309_180605/hp_structure_proxy_engine_v1.py
+LIVE_RC=0
+LIVE_OUT=HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/tests/live_entry_smoke/out/structure_out.json

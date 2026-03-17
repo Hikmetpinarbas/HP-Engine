@@ -1,0 +1,2 @@
+DATE=2026-03-09T15:00:41+03:00
+ROOT=/data/data/com.termux/files/home/hpfa

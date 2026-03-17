@@ -1,0 +1,8 @@
+{
+  "tempo": 1.23,
+  "momentum": 0.77,
+  "TEMPO_DELTA": 0.11,
+  "MOMENTUM_DELTA": -0.08,
+  "PHASE_RUPTURE_INDEX": 0.42,
+  "CONTROL_INVERSION_SCORE": 0.36
+}

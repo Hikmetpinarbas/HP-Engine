@@ -1,0 +1,14 @@
+{
+  "schema": "HPFA_METRICS_CANON_BASE_V1",
+  "registry_metrics": {
+    "SEQUENCE_COUNT": 3.0,
+    "AVG_SEQUENCE_DURATION": 6.8667,
+    "HIGH_PROGRESSION_RATE": 0.6667,
+    "DIRECT_ATTACK_RATE": 0.6667,
+    "SUSTAINED_BUILD_UP_RATE": 0.3333
+  },
+  "legacy_metrics": {
+    "events_total": 5,
+    "sequences_total": 3
+  }
+}

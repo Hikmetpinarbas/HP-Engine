@@ -1,0 +1,13 @@
+{
+  "module": "sequence",
+  "live_dir": "/data/data/com.termux/files/home/hpfa/HP_ENGINE/sequence/live",
+  "intake_dir": "/data/data/com.termux/files/home/hpfa/HP_ENGINE/sequence/live/intake/GS_ALA_20260228",
+  "files": {
+    "normalized_events": "/data/data/com.termux/files/home/hpfa/HP_ENGINE/sequence/live/intake/GS_ALA_20260228/normalized_events.jsonl",
+    "sequences": "/data/data/com.termux/files/home/hpfa/HP_ENGINE/sequence/live/intake/GS_ALA_20260228/sequences.jsonl"
+  },
+  "counts": {
+    "normalized_events": 3045,
+    "sequences": 604
+  }
+}

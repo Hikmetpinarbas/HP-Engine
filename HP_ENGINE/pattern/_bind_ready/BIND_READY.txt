@@ -1,0 +1,6 @@
+BIND_READY_DATE=2026-03-09T16:50:23+03:00
+SOURCE_LAB=HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757
+FILES=
+HP_ENGINE/pattern/_bind_ready/BIND_READY.txt
+HP_ENGINE/pattern/_bind_ready/hp_pattern_engine.py
+HP_ENGINE/pattern/_bind_ready/hp_pattern_engine_v2_wrapper.sh

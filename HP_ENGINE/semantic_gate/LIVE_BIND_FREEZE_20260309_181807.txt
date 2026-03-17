@@ -1,0 +1,7 @@
+STATUS=SEMANTIC_GATE_LIVE_BIND_OK_REAL
+DATE=2026-03-09T18:18:09+03:00
+LAB=HP_ENGINE/semantic_gate/_merge_lab/hp_semantic_gate__20260309_181807
+CANON=HP_ENGINE/semantic_gate/_bind_ready/hp_semantic_gate.py
+SAFE_RESTORE_POINT=archive/semantic_gate_live_bind_20260309_181807
+LIVE_RC=0
+LIVE_OUT=HP_ENGINE/semantic_gate/_merge_lab/hp_semantic_gate__20260309_181807/tests/live_entry_smoke/out/semantic_gate_out.json

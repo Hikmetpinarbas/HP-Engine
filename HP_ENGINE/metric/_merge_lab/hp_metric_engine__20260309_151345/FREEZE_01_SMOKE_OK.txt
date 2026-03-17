@@ -1,0 +1,18 @@
+STATUS=SMOKE_OK
+DATE=2026-03-09T15:23:22+03:00
+LAB=HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345
+
+CHECKS=
+- canonical_py_compile=OK
+- canonical_help=OK
+- wrapper_v5_help=OK
+- wrapper_v6_help=OK
+- wrapper_v7_help=OK
+- base_json_write=OK
+- composite_json_write=OK
+- fusion_json_write=OK
+
+NOTE=
+No live binding performed.
+No active production file changed.
+Canonical file is still lab-only.

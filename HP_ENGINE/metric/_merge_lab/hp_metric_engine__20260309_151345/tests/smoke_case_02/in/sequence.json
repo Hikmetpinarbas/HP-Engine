@@ -1,0 +1,7 @@
+{
+  "sequences": [
+    {"id": 1, "duration": 4.2, "progression": 1, "style": "direct_attack"},
+    {"id": 2, "duration": 9.1, "progression": 0, "style": "sustained_build_up"},
+    {"id": 3, "duration": 7.3, "progression": 1, "style": "direct_attack"}
+  ]
+}

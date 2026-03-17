@@ -1,0 +1,151 @@
+=== PATTERN DOMAIN HITS ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py ---
+1:import json, sys, time
+6:OUT = sys.argv[4]
+9:    seqd = json.load(open(SEQ, "r", encoding="utf-8"))
+10:    grfd = json.load(open(GRF, "r", encoding="utf-8"))
+12:    sequences = seqd.get("sequences") or []
+17:    seq_count = len(sequences)
+18:    direct = sum(1 for s in sequences if s.get("sequence_type") == "direct_attack")
+19:    sustained = sum(1 for s in sequences if s.get("sequence_type") == "sustained_possession")
+20:    to_shot = sum(1 for s in sequences if s.get("shots",0) > 0)
+22:    # hub heuristic: if a few nodes dominate touches => side overload / fixed channel
+28:    patterns = []
+30:        patterns.append({"pattern":"direct_play_bias", "strength": round(direct/seq_count, 3)})
+33:        patterns.append({"pattern":"positional_possession_bias", "strength": round(sustained/seq_count, 3)})
+36:        patterns.append({"pattern":"shot_conversion_sequences", "strength": round(to_shot/seq_count, 3)})
+39:        patterns.append({"pattern":"channel_concentration_overload", "strength": round(concentration, 3)})
+41:    out = {
+42:        "schema": "HPFA_PATTERN_SET_V1",
+45:        "inputs": {"sequences": SEQ, "graph": GRF},
+46:        "patterns": patterns
+49:    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+50:    print("OK: wrote", OUT)
+51:    print("OK: patterns=", len(patterns))
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py ---
+1:import json
+7:    print("USAGE: hp_pattern_engine_v2.py <mid> <sequence_json> <graph_json> <out_json>")
+13:OUT = sys.argv[4]
+24:def load_json(path: str):
+30:            return json.load(f)
+32:        block(f"json_load_error={path} err={e}")
+68:def confidence_from_margin(value, threshold, scale=0.20):
+74:def degraded_confidence_from_gap(value, threshold):
+81:def add_active(arr, pattern, label, strength, confidence, evidence_count, source_metric_ids, notes=None):
+83:        "pattern": pattern,
+86:        "confidence": round(float(confidence), 4),
+87:        "degraded_flag": False,
+94:def add_degraded(arr, pattern, label, strength, confidence, evidence_count, source_metric_ids, notes=None):
+96:        "pattern": pattern,
+99:        "confidence": round(float(confidence), 4),
+100:        "degraded_flag": True,
+108:    seqd = load_json(SEQ)
+109:    grfd = load_json(GRF)
+111:    sequences = seqd.get("sequences") or []
+115:    if not isinstance(sequences, list):
+116:        block("sequence.sequences is not a list")
+122:    seq_count = len(sequences)
+125:        1 for s in sequences
+126:        if str(s.get("sequence_type") or "").strip() == "direct_attack"
+129:        1 for s in sequences
+130:        if str(s.get("sequence_type") or "").strip() == "sustained_possession"
+133:        1 for s in sequences
+137:    switch_n = 0
+138:    for s in sequences:
+146:            switch_n += 1
+151:    switch_rate = round(ratio(switch_n, seq_count), 4)
+158:    active_patterns = []
+159:    degraded_patterns = []
+163:            active_patterns,
+167:            confidence_from_margin(direct_rate, 0.25),
+169:            ["DIRECT_ATTACK_RATE"],
+170:            "direct_attack share above active threshold",
+173:        add_degraded(
+174:            degraded_patterns,
+178:            degraded_confidence_from_gap(direct_rate, 0.25),
+180:            ["DIRECT_ATTACK_RATE"],
+186:            active_patterns,
+190:            confidence_from_margin(sustained_rate, 0.30),
+196:        add_degraded(
+197:            degraded_patterns,
+201:            degraded_confidence_from_gap(sustained_rate, 0.30),
+209:            active_patterns,
+210:            "shot_conversion_sequences",
+211:            "Shot conversion sequences",
+213:            confidence_from_margin(shotseq_rate, 0.12),
+215:            ["shots_per_sequence"],
+216:            "shot-sequence share above active threshold",
+219:        add_degraded(
+220:            degraded_patterns,
+221:            "shot_conversion_sequences",
+222:            "Shot conversion sequences",
+224:            degraded_confidence_from_gap(shotseq_rate, 0.12),
+226:            ["shots_per_sequence"],
+232:            active_patterns,
+233:            "channel_concentration_overload",
+234:            "Channel concentration overload",
+236:            confidence_from_margin(concentration, 0.45, scale=0.15),
+238:            ["channel_concentration_proxy"],
+242:        add_degraded(
+243:            degraded_patterns,
+244:            "channel_concentration_overload",
+245:            "Channel concentration overload",
+247:            degraded_confidence_from_gap(concentration, 0.45),
+249:            ["channel_concentration_proxy"],
+253:    if switch_rate > 0.08:
+255:            active_patterns,
+256:            "switch_attack",
+257:            "Switch attack",
+258:            switch_rate,
+259:            confidence_from_margin(switch_rate, 0.08, scale=0.12),
+260:            switch_n,
+261:            ["SWITCH_ATTACK_RATE"],
+262:            "wide lateral change proxy from sequence zones",
+264:    elif switch_rate >= 0.05:
+265:        add_degraded(
+266:            degraded_patterns,
+267:            "switch_attack",
+268:            "Switch attack",
+269:            switch_rate,
+270:            degraded_confidence_from_gap(switch_rate, 0.08),
+271:            switch_n,
+272:            ["SWITCH_ATTACK_RATE"],
+276:    active_confidences = [p.get("confidence") for p in active_patterns]
+277:    total_pattern_objects = len(active_patterns) + len(degraded_patterns)
+279:    pattern_summary = {
+280:        "active_pattern_count": len(active_patterns),
+281:        "degraded_pattern_count": len(degraded_patterns),
+282:        "avg_pattern_confidence": round(mean(active_confidences), 4),
+283:        "degraded_pattern_rate": round(ratio(len(degraded_patterns), total_pattern_objects), 4),
+284:        "switch_attack_rate": switch_rate,
+285:        "direct_attack_rate": direct_rate,
+287:        "shot_sequence_rate": shotseq_rate,
+288:        "channel_concentration": concentration,
+291:    out = {
+292:        "schema": "HPFA_PATTERN_V2",
+296:            "sequence": SEQ,
+299:        "pattern_summary": pattern_summary,
+300:        "pattern_metrics": {
+301:            "SWITCH_ATTACK_RATE": switch_rate,
+302:            "AVG_PATTERN_CONFIDENCE": round(mean(active_confidences), 4),
+303:            "DEGRADED_PATTERN_RATE": round(ratio(len(degraded_patterns), total_pattern_objects), 4),
+305:        "patterns": active_patterns,
+306:        "degraded_patterns": degraded_patterns,
+309:    with open(OUT, "w", encoding="utf-8") as f:
+310:        json.dump(out, f, ensure_ascii=False, indent=2)
+312:    print("OK: wrote", OUT)
+313:    print("OK: active_patterns=", len(active_patterns))
+314:    print("OK: degraded_patterns=", len(degraded_patterns))
+315:    for k, v in pattern_summary.items():
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_pattern_v2_from_rebuild_v1.sh <mid>"
+11:SEQ="$BASE/possession_sequences.patched.json"
+12:GRF="09_OUTPUT/${MID}/tactical_graph.json"
+13:OUT="$BASE/patterns.v2.json"
+16:  echo "INFO=missing sequence rebuild artifact, invoking semantic rebuild"
+30:python 04_CODE/hp_pattern_engine_v2.py \
+34:  "$OUT"
+37:echo "OUT=$OUT"

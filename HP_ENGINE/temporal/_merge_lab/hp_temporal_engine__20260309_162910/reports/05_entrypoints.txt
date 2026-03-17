@@ -1,0 +1,16 @@
+=== ENTRYPOINTS ===
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metric_engine_v1.py ---
+10:    print("USAGE: hp_temporal_metric_engine_v1.py <mid> <temporal_signals_json> [out_json]")
+259:def main():
+335:if __name__ == "__main__":
+336:    main()
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metrics_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_temporal_metrics_from_rebuild_v1.sh <mid>"
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signal_factory_v1.py ---
+7:    print("USAGE: hp_temporal_signal_factory_v1.py <mid>")
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signals_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_temporal_signals_from_rebuild_v1.sh <mid>"

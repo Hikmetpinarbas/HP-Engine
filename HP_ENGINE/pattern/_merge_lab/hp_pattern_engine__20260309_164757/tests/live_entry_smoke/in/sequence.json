@@ -1,0 +1,7 @@
+{
+  "sequences": [
+    {"id": 1, "start_x": 20, "end_x": 62, "channel": "left", "switch": 1},
+    {"id": 2, "start_x": 48, "end_x": 84, "channel": "right", "switch": 0},
+    {"id": 3, "start_x": 35, "end_x": 70, "channel": "center", "switch": 1}
+  ]
+}

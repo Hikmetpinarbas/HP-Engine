@@ -1,0 +1,12 @@
+{
+  "metrics": [
+    {"metric_id": "SEQUENCE_COUNT"},
+    {"metric_id": "SHOT_SEQUENCE_RATE"},
+    {"metric_id": "TEMPO_SCORE"},
+    {"metric_id": "MOMENTUM_SCORE"},
+    {"metric_id": "TEMPO_DELTA"},
+    {"metric_id": "MOMENTUM_DELTA"},
+    {"metric_id": "PHASE_RUPTURE_INDEX"},
+    {"metric_id": "CONTROL_INVERSION_SCORE"}
+  ]
+}

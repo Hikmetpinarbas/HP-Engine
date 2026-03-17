@@ -1,0 +1,17 @@
+=== DEFS / CLASSES ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py ---
+8:def main():
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py ---
+19:def block(msg: str):
+24:def load_json(path: str):
+35:def fnum(x):
+48:def ratio(num, den):
+53:def mean(vals):
+58:def zone_col(z):
+68:def confidence_from_margin(value, threshold, scale=0.20):
+74:def degraded_confidence_from_gap(value, threshold):
+81:def add_active(arr, pattern, label, strength, confidence, evidence_count, source_metric_ids, notes=None):
+94:def add_degraded(arr, pattern, label, strength, confidence, evidence_count, source_metric_ids, notes=None):
+107:def main():

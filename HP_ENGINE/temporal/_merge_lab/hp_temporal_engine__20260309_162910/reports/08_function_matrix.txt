@@ -1,0 +1,20 @@
+=== FUNCTION MATRIX ===
+hp_temporal_metric_engine_v1.py as_float_array
+hp_temporal_metric_engine_v1.py block
+hp_temporal_metric_engine_v1.py clamp01
+hp_temporal_metric_engine_v1.py compute_attack_cluster_index
+hp_temporal_metric_engine_v1.py compute_fft_metrics
+hp_temporal_metric_engine_v1.py compute_phase_transition_rate
+hp_temporal_metric_engine_v1.py compute_rhythm_stability_index
+hp_temporal_metric_engine_v1.py compute_signal_state_entropy
+hp_temporal_metric_engine_v1.py fnum
+hp_temporal_metric_engine_v1.py load_json
+hp_temporal_metric_engine_v1.py main
+hp_temporal_metric_engine_v1.py moving_average
+hp_temporal_metric_engine_v1.py rolling_peak_periods
+hp_temporal_metric_engine_v1.py safe_rate_per_min
+hp_temporal_signal_factory_v1.py block
+hp_temporal_signal_factory_v1.py etype
+hp_temporal_signal_factory_v1.py fnum
+hp_temporal_signal_factory_v1.py histogram_or_zeros
+hp_temporal_signal_factory_v1.py load_json

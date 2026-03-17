@@ -1,0 +1,84 @@
+{
+  "schema": "HPFA_PATTERN_V3",
+  "mid": "LIVE_PAT_V3",
+  "created_at_unix": 1773097179,
+  "inputs": {
+    "sequence": "HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/tests/live_entry_smoke/in/sequence_v3.json",
+    "graph": "HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/tests/live_entry_smoke/in/graph_v3.json"
+  },
+  "pattern_summary": {
+    "active_pattern_count": 2,
+    "degraded_pattern_count": 2,
+    "avg_pattern_confidence": 0.695,
+    "degraded_pattern_rate": 0.5,
+    "switch_attack_rate": 0.25,
+    "direct_attack_rate": 0.0,
+    "sustained_build_up_rate": 0.25,
+    "transition_attack_rate": 0.25,
+    "shot_sequence_rate": 0.25,
+    "channel_concentration": 0.75
+  },
+  "pattern_metrics": {
+    "SWITCH_ATTACK_RATE": 0.25,
+    "AVG_PATTERN_CONFIDENCE": 0.695,
+    "DEGRADED_PATTERN_RATE": 0.5,
+    "DIRECT_ATTACK_RATE": 0.0,
+    "SUSTAINED_BUILD_UP_RATE": 0.25,
+    "TRANSITION_ATTACK_RATE": 0.25,
+    "SHOT_SEQUENCE_RATE": 0.25,
+    "CHANNEL_CONCENTRATION": 0.75
+  },
+  "patterns": [
+    {
+      "pattern": "transition_attack_bias",
+      "label": "Transition Attack Bias",
+      "strength": 0.25,
+      "confidence": 0.55,
+      "degraded_flag": false,
+      "evidence_count": 1,
+      "source_metric_ids": [
+        "TRANSITION_ATTACK_RATE",
+        "SHOT_SEQUENCE_RATE"
+      ],
+      "notes": ""
+    },
+    {
+      "pattern": "central_progression_bias",
+      "label": "Central Progression Bias",
+      "strength": 0.75,
+      "confidence": 0.84,
+      "degraded_flag": false,
+      "evidence_count": 3,
+      "source_metric_ids": [
+        "CHANNEL_CONCENTRATION"
+      ],
+      "notes": ""
+    }
+  ],
+  "degraded_patterns": [
+    {
+      "pattern": "sustained_possession_bias",
+      "label": "Sustained Possession Bias",
+      "strength": 0.25,
+      "confidence": 0.52,
+      "degraded_flag": true,
+      "evidence_count": 1,
+      "source_metric_ids": [
+        "SUSTAINED_BUILD_UP_RATE"
+      ],
+      "notes": "Possession signature present but not dominant."
+    },
+    {
+      "pattern": "switch_tendency",
+      "label": "Switch Tendency",
+      "strength": 0.25,
+      "confidence": 0.5,
+      "degraded_flag": true,
+      "evidence_count": 1,
+      "source_metric_ids": [
+        "SWITCH_ATTACK_RATE"
+      ],
+      "notes": "Switch activity exists but below dominant threshold."
+    }
+  ]
+}

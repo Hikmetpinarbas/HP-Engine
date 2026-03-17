@@ -1,0 +1,3 @@
+DATE=2026-03-09T16:29:10+03:00
+ROOT=/data/data/com.termux/files/home/hpfa
+LAB=HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910

@@ -1,0 +1,26 @@
+{
+  "registry_id": "hpfa.pattern_registry.v1",
+  "patterns": [
+    {
+      "pattern_type": "direct_transition",
+      "sequence_type": "transition",
+      "max_event_count": 8
+    },
+    {
+      "pattern_type": "sustained_build_up",
+      "sequence_type": "open_play",
+      "min_event_count": 9,
+      "min_progression_m": 20
+    },
+    {
+      "pattern_type": "direct_attack",
+      "sequence_type": "open_play",
+      "min_event_count": 4,
+      "max_duration_sec": 12
+    },
+    {
+      "pattern_type": "set_piece_restart",
+      "sequence_type": "restart_attack"
+    }
+  ]
+}

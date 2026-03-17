@@ -1,0 +1,77 @@
+{
+  "schema": "HPFA_METRICS_CANON_BASE_V1",
+  "mid": "LIVE_MID",
+  "layer": "base_metrics",
+  "counts": {
+    "total_events": 4,
+    "total_sequences": 3
+  },
+  "event_type_counts": {
+    "pass": 2,
+    "shot": 1,
+    "duel": 1
+  },
+  "registry_attached": true,
+  "structure_attached": true,
+  "pattern_attached": true,
+  "source_contract": {
+    "canonical_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/live_entry_smoke/in/canonical.json",
+    "sequence_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/live_entry_smoke/in/sequence.json",
+    "registry_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/live_entry_smoke/in/registry_base.json",
+    "structure_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/live_entry_smoke/in/structure.json",
+    "pattern_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/live_entry_smoke/in/pattern.json"
+  },
+  "registry_summary": {
+    "registry_metric_count": 11,
+    "ready_now_metric_count": 11,
+    "deferred_metric_count": 0,
+    "ready_now_metric_ids": [
+      "AVG_PATTERN_CONFIDENCE",
+      "AVG_SEQUENCE_DURATION",
+      "BOX_ENTRY_PROFILE_RATE",
+      "CENTRAL_PROGRESSION_STRUCTURE_RATE",
+      "DEEP_BUILD_UP_RATE",
+      "DEGRADED_PATTERN_RATE",
+      "DIRECT_ATTACK_RATE",
+      "HIGH_PROGRESSION_RATE",
+      "SEQUENCE_COUNT",
+      "SUSTAINED_BUILD_UP_RATE",
+      "SWITCH_ATTACK_RATE"
+    ],
+    "deferred_metric_ids": []
+  },
+  "structure_summary": {
+    "structure_metric_count": 3,
+    "structure_metric_ids": [
+      "DEEP_BUILD_UP_RATE",
+      "BOX_ENTRY_PROFILE_RATE",
+      "CENTRAL_PROGRESSION_STRUCTURE_RATE"
+    ],
+    "proxy_only": true
+  },
+  "pattern_summary": {
+    "pattern_metric_count": 3,
+    "pattern_metric_ids": [
+      "SWITCH_ATTACK_RATE",
+      "AVG_PATTERN_CONFIDENCE",
+      "DEGRADED_PATTERN_RATE"
+    ]
+  },
+  "registry_metrics": {
+    "SEQUENCE_COUNT": 3.0,
+    "AVG_SEQUENCE_DURATION": 6.8667,
+    "HIGH_PROGRESSION_RATE": 0.6667,
+    "DIRECT_ATTACK_RATE": 0.6667,
+    "SUSTAINED_BUILD_UP_RATE": 0.3333,
+    "DEEP_BUILD_UP_RATE": 0.42,
+    "BOX_ENTRY_PROFILE_RATE": 0.33,
+    "CENTRAL_PROGRESSION_STRUCTURE_RATE": 0.71,
+    "SWITCH_ATTACK_RATE": 0.28,
+    "AVG_PATTERN_CONFIDENCE": 0.81,
+    "DEGRADED_PATTERN_RATE": 0.09
+  },
+  "legacy_metrics": {
+    "events_total": 4,
+    "sequences_total": 3
+  }
+}

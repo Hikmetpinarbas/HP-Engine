@@ -1,0 +1,63 @@
+{
+  "schema": "HPFA_METRICS_CANON_FUSION_V1",
+  "mid": "SMOKE_MID_04",
+  "layer": "fusion_metrics",
+  "registry_attached": true,
+  "source_contract": {
+    "metrics_v6_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_04/in/metrics_v6.json",
+    "temporal_metrics_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_04/in/temporal_metrics.json",
+    "registry_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_04/in/registry.json"
+  },
+  "registry_summary": {
+    "registry_metric_count": 8,
+    "ready_now_metric_count": 8,
+    "deferred_metric_count": 0,
+    "ready_now_metric_ids": [
+      "SEQUENCE_COUNT",
+      "SHOT_SEQUENCE_RATE",
+      "TEMPO_SCORE",
+      "MOMENTUM_SCORE",
+      "TEMPO_DELTA",
+      "MOMENTUM_DELTA",
+      "PHASE_RUPTURE_INDEX",
+      "CONTROL_INVERSION_SCORE"
+    ],
+    "deferred_metric_ids": []
+  },
+  "upgraded_from": {
+    "source_schema": "HPFA_METRICS_CANON_COMPOSITE_V1",
+    "temporal_metric_ids": [
+      "MOMENTUM_DELTA",
+      "TEMPO_DELTA",
+      "PHASE_RUPTURE_INDEX",
+      "CONTROL_INVERSION_SCORE",
+      "TEMPO_SCORE",
+      "MOMENTUM_SCORE"
+    ]
+  },
+  "fusion_summary": {
+    "metrics_v6_present": true,
+    "temporal_present": true,
+    "temporal_metric_count": 6
+  },
+  "metrics": {
+    "SEQUENCE_COUNT": 3.0,
+    "AVG_SEQUENCE_DURATION": 6.8667,
+    "SHOT_SEQUENCE_RATE": 0.6667,
+    "CHANNEL_CONCENTRATION": 0.64,
+    "DIRECT_SUSTAINED_DELTA": 0.3334,
+    "SEQUENCE_DURATION_STD": 2.0237,
+    "PROGRESSION_DISTANCE_STD": 5.7349,
+    "EVENT_COUNT_RAW": 5,
+    "MOMENTUM_DELTA": -0.08,
+    "TEMPO_DELTA": 0.11,
+    "PHASE_RUPTURE_INDEX": 0.42,
+    "CONTROL_INVERSION_SCORE": 0.36,
+    "TEMPO_SCORE": 1.23,
+    "MOMENTUM_SCORE": 0.77
+  },
+  "legacy_metrics": {
+    "events_total": 5,
+    "sequences_total": 3
+  }
+}

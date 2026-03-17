@@ -1,0 +1,43 @@
+=== V3 TO V5 DEF MAP UNION ===
+--- 04_CODE/hp_metric_engine_v3.py ---
+17:def block(msg: str):
+22:def load_json(path: str):
+33:def etype(ev):
+46:def fnum(x):
+59:def mean(vals):
+64:def ratio(num, den):
+69:def main():
+
+--- 04_CODE/hp_metric_engine_v4.py ---
+18:def block(msg: str):
+23:def load_json(path: str):
+34:def load_json_optional(path: str):
+47:def etype(ev):
+60:def fnum(x):
+73:def mean(vals):
+78:def ratio(num, den):
+83:def main():
+
+--- 04_CODE/hp_metric_engine_v5.py ---
+19:def block(msg: str):
+24:def load_json(path: str):
+35:def load_json_optional(path: str):
+48:def etype(ev):
+61:def fnum(x):
+74:def mean(vals):
+79:def ratio(num, den):
+84:def main():
+
+--- 04_CODE/hp_metric_engine_v6.py ---
+20:def block(msg: str):
+25:def load_json(path: str):
+36:def fnum(x):
+49:def mean(vals):
+54:def pstdev(vals):
+62:def ratio(num, den):
+68:def main():
+
+--- 04_CODE/hp_metric_engine_v7.py ---
+18:def block(msg: str):
+23:def load_json(path: str):
+34:def main():

@@ -1,0 +1,12 @@
+STATUS=TEMPORAL_LIVE_BIND_OK_REAL
+DATE=2026-03-09T16:40:00+03:00
+CANON=HP_ENGINE/temporal/_bind_ready/hp_temporal_engine.py
+LEGACY_ENTRYPOINTS_BOUND=
+- 04_CODE/hp_temporal_signal_factory_v1.py
+- 04_CODE/hp_temporal_metric_engine_v1.py
+
+SMOKE=
+- temporal_signals=OK
+- temporal_metrics=OK
+
+SAFE_RESTORE_POINT=archive/temporal_live_bind_20260309_163942

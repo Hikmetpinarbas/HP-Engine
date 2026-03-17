@@ -1,0 +1,96 @@
+=== ENTRYPOINTS ===
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/_nested_sequence.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder.py ---
+43:def main():
+44:    if len(sys.argv) != 3:
+48:    csv_path = Path(sys.argv[1])
+50:        gap_s = int(sys.argv[2])
+163:if __name__ == "__main__":
+164:    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_builder_v2.py ---
+44:def main():
+45:    if len(sys.argv) != 3:
+49:    csv_path = Path(sys.argv[1])
+51:        gap_s = int(sys.argv[2])
+232:if __name__ == "__main__":
+233:    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v1.py ---
+35:def main():
+36:    if len(sys.argv) != 3:
+40:    in_jsonl = Path(sys.argv[1])
+41:    tag = str(sys.argv[2]).strip()
+143:if __name__ == "__main__":
+144:    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_efficiency_v2.py ---
+50:def main():
+51:    if len(sys.argv) != 3:
+55:    in_jsonl = Path(sys.argv[1])
+56:    tag = str(sys.argv[2]).strip()
+194:if __name__ == "__main__":
+195:    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_engine_sequence_summary_v1.py ---
+62:def main():
+63:    if len(sys.argv) != 4:
+67:    event_csv = Path(sys.argv[1])
+68:    seq_jsonl = Path(sys.argv[2])
+69:    out_tag = sanitize_tag(sys.argv[3])
+226:if __name__ == "__main__":
+227:    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_patch_sequence_truth_reconcile_v2.sh ---
+13:path = Path(sys.argv[1])
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_run_sequence_v1.sh ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_engine_v2.py ---
+3:MID = sys.argv[1]
+4:INP = sys.argv[2]
+5:OUT = sys.argv[3]
+114:def main():
+164:if __name__ == "__main__":
+165:    main()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_segmenter_v1.sh ---
+38:src, out_json, req = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
+61:src, dst = sys.argv[1], sys.argv[2]
+87:src, dst, event_map_path, boundary_map_path = sys.argv[1:5]
+125:src, seq_csv, seq_events_csv = sys.argv[1:4]
+296:src, dst = sys.argv[1], sys.argv[2]
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/hp_sequence_truth_reconcile_v1.py ---
+7:if len(sys.argv) < 2:
+11:MID = sys.argv[1].strip()
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possession_dv.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/possessions.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq01_add_possession_segmentation.sh ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/seq04_add_possession_dv_summary.sh ---
+218:def main() -> int:
+219:    if len(sys.argv) != 3:
+223:    out_dir = Path(sys.argv[1])
+224:    out_csv = Path(sys.argv[2])
+238:if __name__ == "__main__":
+239:    raise SystemExit(main())
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequence.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/sequences.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_possession.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seed_sequence.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq01_possession_segmentation.py ---
+
+--- HP_ENGINE/sequence/_merge_lab/hp_sequence_engine__20260309_173441/src/test_seq04_possession_dv.py ---

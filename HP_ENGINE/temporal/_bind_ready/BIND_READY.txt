@@ -1,0 +1,7 @@
+BIND_READY_DATE=2026-03-09T16:39:34+03:00
+SOURCE_LAB=HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910
+FILES=
+HP_ENGINE/temporal/_bind_ready/BIND_READY.txt
+HP_ENGINE/temporal/_bind_ready/hp_temporal_engine.py
+HP_ENGINE/temporal/_bind_ready/hp_temporal_metric_engine_v1_wrapper.sh
+HP_ENGINE/temporal/_bind_ready/hp_temporal_signal_factory_v1_wrapper.sh

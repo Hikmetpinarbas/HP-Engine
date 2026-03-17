@@ -1,0 +1,33 @@
+=== DEFS / CLASSES ===
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/_data_structures.py ---
+78:class ArrayObject(list, PdfObject):
+161:class DictionaryObject(dict, PdfObject):
+473:class TreeObject(DictionaryObject):
+666:def _reset_node_tree_relationship(child_obj: Any) -> None:
+679:class StreamObject(DictionaryObject):
+787:class DecodedStreamObject(StreamObject):
+803:class EncodedStreamObject(StreamObject):
+846:class ContentStream(DecodedStreamObject):
+1030:def read_object(
+1085:class Field(TreeObject):
+1221:class Destination(TreeObject):
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/_structures.py ---
+9:class InfinityType:
+41:class NegativeInfinityType:
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/hp_structure_proxy_engine_v1.py ---
+18:def block(msg: str):
+23:def load_json(path: str):
+34:def fnum(x):
+47:def zone_col(z):
+57:def zone_row(z):
+67:def ratio(num, den):
+72:def main():
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/hp_structure_v1_from_rebuild.sh ---
+
+--- HP_ENGINE/structure/_merge_lab/hp_structure_engine__20260309_175622/src/structures.py ---
+13:class CaseInsensitiveDict(MutableMapping):
+83:class LookupDict(dict):

@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {"id": "n1", "zone": "left_halfspace"},
+    {"id": "n2", "zone": "central_lane"},
+    {"id": "n3", "zone": "right_halfspace"},
+    {"id": "n4", "zone": "box_entry"}
+  ],
+  "edges": [
+    {"from": "n1", "to": "n2", "weight": 0.8},
+    {"from": "n2", "to": "n3", "weight": 0.7},
+    {"from": "n3", "to": "n4", "weight": 0.9}
+  ]
+}

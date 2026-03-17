@@ -1,0 +1,31 @@
+=== MAIN / CLI / ENTRYPOINT MAP ===
+
+--- 04_CODE/hp_metric_engine_v2.py ---
+11:def main():
+55:if __name__ == "__main__":
+56:    main()
+
+--- 04_CODE/hp_metric_engine_v3.py ---
+69:def main():
+187:if __name__ == "__main__":
+188:    main()
+
+--- 04_CODE/hp_metric_engine_v4.py ---
+83:def main():
+227:if __name__ == "__main__":
+228:    main()
+
+--- 04_CODE/hp_metric_engine_v5.py ---
+84:def main():
+261:if __name__ == "__main__":
+262:    main()
+
+--- 04_CODE/hp_metric_engine_v6.py ---
+68:def main():
+204:if __name__ == "__main__":
+205:    main()
+
+--- 04_CODE/hp_metric_engine_v7.py ---
+34:def main():
+120:if __name__ == "__main__":
+121:    main()

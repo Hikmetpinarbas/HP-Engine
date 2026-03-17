@@ -1,0 +1,18 @@
+{
+  "mid": "SMOKE_MID",
+  "layer": "composite_metrics",
+  "registry_attached": false,
+  "source_contract": {
+    "canonical_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/canonical.json",
+    "sequence_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/sequence.json",
+    "pattern_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/pattern.json",
+    "metrics_v5_json": "HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345/tests/smoke_case_01/in/metrics_v5.json",
+    "registry_json": null
+  },
+  "composite_summary": {
+    "canonical_present": true,
+    "sequence_present": true,
+    "pattern_present": true,
+    "metrics_v5_present": true
+  }
+}

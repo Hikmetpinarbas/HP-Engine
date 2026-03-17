@@ -1,0 +1,397 @@
+=== HEAD PREVIEW ===
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metric_engine_v1.py : first 180 lines ---
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+
+if len(sys.argv) < 3:
+    print("USAGE: hp_temporal_metric_engine_v1.py <mid> <temporal_signals_json> [out_json]")
+    raise SystemExit(1)
+
+MID = sys.argv[1]
+SIG = sys.argv[2]
+OUT = sys.argv[3] if len(sys.argv) >= 4 else f"tmp/rebuild_{MID}/temporal_metrics.v1.json"
+
+
+def block(msg: str):
+    print("BLOCK:", msg)
+    raise SystemExit(2)
+
+
+def load_json(path: str):
+    p = Path(path)
+    if not p.exists():
+        block(f"missing_file={path}")
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        block(f"json_load_error={path} err={e}")
+
+
+def fnum(x):
+    if x is None:
+        return None
+    try:
+        return float(x)
+    except Exception:
+        try:
+            s = str(x).strip()
+            return float(s) if s != "" else None
+        except Exception:
+            return None
+
+
+def clamp01(x: float) -> float:
+    if x < 0:
+        return 0.0
+    if x > 1:
+        return 1.0
+    return x
+
+
+def as_float_array(x):
+    if not isinstance(x, list):
+        return np.array([], dtype=float)
+    vals = []
+    for v in x:
+        fv = fnum(v)
+        vals.append(float(fv) if fv is not None else 0.0)
+    return np.asarray(vals, dtype=float)
+
+
+def safe_rate_per_min(total_count: float, n_bins: int, bin_size_sec: float) -> float:
+    duration_min = (n_bins * bin_size_sec) / 60.0
+    if duration_min <= 0:
+        return 0.0
+    return float(total_count / duration_min)
+
+
+def compute_fft_metrics(signal_arr: np.ndarray, bin_size_sec: float):
+    n = len(signal_arr)
+    if n < 4:
+        return {
+            "tempo_peak_frequency_hz": 0.0,
+            "tempo_peak_period_sec": 0.0,
+            "tempo_spectral_entropy": 0.0,
+            "tempo_total_power": 0.0,
+        }
+
+    x = signal_arr.astype(float)
+    x = x - np.mean(x)
+
+    if np.allclose(x, 0.0):
+        return {
+            "tempo_peak_frequency_hz": 0.0,
+            "tempo_peak_period_sec": 0.0,
+            "tempo_spectral_entropy": 0.0,
+            "tempo_total_power": 0.0,
+        }
+
+    X = np.fft.rfft(x)
+    psd = np.abs(X) ** 2
+    freqs = np.fft.rfftfreq(n, d=bin_size_sec)
+
+    if len(freqs) <= 1:
+        return {
+            "tempo_peak_frequency_hz": 0.0,
+            "tempo_peak_period_sec": 0.0,
+            "tempo_spectral_entropy": 0.0,
+            "tempo_total_power": float(np.sum(psd)),
+        }
+
+    # DC hariç
+    freqs_nz = freqs[1:]
+    psd_nz = psd[1:]
+
+    total_power = float(np.sum(psd_nz))
+    if total_power <= 0:
+        return {
+            "tempo_peak_frequency_hz": 0.0,
+            "tempo_peak_period_sec": 0.0,
+            "tempo_spectral_entropy": 0.0,
+            "tempo_total_power": 0.0,
+        }
+
+    idx = int(np.argmax(psd_nz))
+    peak_freq = float(freqs_nz[idx])
+    peak_period = float(1.0 / peak_freq) if peak_freq > 0 else 0.0
+
+    p = psd_nz / (total_power + 1e-12)
+    spectral_entropy = float(-np.sum(p * np.log2(p + 1e-12)))
+
+    return {
+        "tempo_peak_frequency_hz": round(peak_freq, 6),
+        "tempo_peak_period_sec": round(peak_period, 6),
+        "tempo_spectral_entropy": round(spectral_entropy, 6),
+        "tempo_total_power": round(total_power, 6),
+    }
+
+
+def compute_attack_cluster_index(attack_arr: np.ndarray, bin_size_sec: float):
+    idx = np.where(attack_arr > 0)[0]
+    if len(idx) < 3:
+        return 0.0
+
+    event_times = idx.astype(float) * bin_size_sec
+    iei = np.diff(event_times)
+    if len(iei) == 0:
+        return 0.0
+
+    mean_iei = float(np.mean(iei))
+    std_iei = float(np.std(iei, ddof=0))
+    if mean_iei <= 0:
+        return 0.0
+
+    return round(std_iei / mean_iei, 6)
+
+
+def rolling_peak_periods(signal_arr: np.ndarray, bin_size_sec: float, n_windows: int = 4):
+    n = len(signal_arr)
+    if n < 16:
+        return []
+
+    window_len = n // n_windows
+    if window_len < 8:
+        return []
+
+    periods = []
+    for i in range(n_windows):
+        start = i * window_len
+        end = (i + 1) * window_len if i < n_windows - 1 else n
+        seg = signal_arr[start:end]
+        res = compute_fft_metrics(seg, bin_size_sec)
+        p = fnum(res.get("tempo_peak_period_sec"))
+        if p is not None and p > 0:
+            periods.append(float(p))
+    return periods
+
+
+def compute_rhythm_stability_index(signal_arr: np.ndarray, bin_size_sec: float):
+    periods = rolling_peak_periods(signal_arr, bin_size_sec, n_windows=4)
+    if len(periods) < 2:
+        return 0.0, periods
+
+    arr = np.asarray(periods, dtype=float)
+    mean_p = float(np.mean(arr))
+    std_p = float(np.std(arr, ddof=0))
+    if mean_p <= 0:
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metrics_from_rebuild_v1.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "USAGE: hp_temporal_metrics_from_rebuild_v1.sh <mid>"
+  exit 1
+fi
+
+MID="$1"
+BASE="tmp/rebuild_${MID}"
+SIG="$BASE/temporal_signals.v1.json"
+OUT="$BASE/temporal_metrics.v1.json"
+
+if [ ! -f "$SIG" ]; then
+  echo "NO_TEMPORAL_SIGNALS=$SIG"
+  exit 1
+fi
+
+python 04_CODE/hp_temporal_metric_engine_v1.py \
+  "$MID" \
+  "$SIG" \
+  "$OUT"
+
+echo "DONE_MID=$MID"
+echo "OUT=$OUT"
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signal_factory_v1.py : first 180 lines ---
+import json
+import sys
+from pathlib import Path
+import numpy as np
+
+if len(sys.argv) < 2:
+    print("USAGE: hp_temporal_signal_factory_v1.py <mid>")
+    raise SystemExit(1)
+
+MID = sys.argv[1]
+BASE = Path("tmp") / f"rebuild_{MID}"
+
+events_path = BASE / "canonical_events.patched.json"
+seq_path = BASE / "possession_sequences.patched.json"
+
+def block(msg: str):
+    print("BLOCK:", msg)
+    raise SystemExit(2)
+
+def load_json(path: Path):
+    if not path.exists():
+        block(f"missing_file={path}")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        block(f"json_load_error={path} err={e}")
+
+def fnum(x):
+    if x is None:
+        return None
+    try:
+        return float(str(x).strip().replace(",", "."))
+    except Exception:
+        return None
+
+def etype(ev):
+    return str(
+        ev.get("event_type")
+        or ev.get("action_type")
+        or ev.get("type")
+        or ""
+    ).strip().lower()
+
+payload = load_json(events_path)
+_ = load_json(seq_path)  # existence check; sequence file is part of pipeline contract
+
+events = payload.get("events") or []
+if not isinstance(events, list):
+    block("events is not a list")
+
+valid_times = []
+for e in events:
+    t = fnum(e.get("timestamp"))
+    if t is None:
+        t = fnum(e.get("time"))
+    if t is None:
+        minute = fnum(e.get("minute"))
+        second = fnum(e.get("second"))
+        if minute is not None and second is not None:
+            t = minute * 60.0 + second
+        elif second is not None:
+            t = second
+
+    if t is not None and t >= 0:
+        valid_times.append(t)
+
+events_total = len(events)
+valid_timed_events = len(valid_times)
+dropped_time_events = events_total - valid_timed_events
+
+if valid_timed_events == 0:
+    block("no_valid_event_times")
+
+max_event_time_sec = float(np.floor(max(valid_times)))
+signal_n_bins = int(max_event_time_sec) + 1
+if signal_n_bins <= 0:
+    signal_n_bins = 1
+
+bins = np.arange(0, signal_n_bins + 1, 1, dtype=float)
+
+def histogram_or_zeros(times):
+    if len(times) == 0:
+        return np.zeros(signal_n_bins, dtype=float)
+    counts, _ = np.histogram(times, bins=bins)
+    return counts.astype(float)
+
+event_density_signal = histogram_or_zeros(valid_times)
+
+attack_types = {
+    "shot",
+    "assist",
+    "progressive_pass",
+    "carry",
+    "cross",
+}
+
+turnover_types = {
+    "recovery",
+    "interception",
+    "tackle",
+}
+
+attack_times = []
+turnover_times = []
+
+for e in events:
+    t = fnum(e.get("timestamp"))
+    if t is None:
+        t = fnum(e.get("time"))
+    if t is None:
+        minute = fnum(e.get("minute"))
+        second = fnum(e.get("second"))
+        if minute is not None and second is not None:
+            t = minute * 60.0 + second
+        elif second is not None:
+            t = second
+
+    if t is None or t < 0:
+        continue
+
+    kind = etype(e)
+
+    if kind in attack_types:
+        attack_times.append(t)
+
+    if kind in turnover_types:
+        turnover_times.append(t)
+
+attack_burst_signal = histogram_or_zeros(attack_times)
+turnover_pressure_proxy_signal = histogram_or_zeros(turnover_times)
+
+if not (
+    len(event_density_signal) == len(attack_burst_signal) == len(turnover_pressure_proxy_signal)
+):
+    block("signal_length_mismatch_factory")
+
+out = {
+    "schema": "HPFA_TEMPORAL_SIGNAL_FACTORY_V1",
+    "mid": MID,
+    "summary": {
+        "events_total": events_total,
+        "events_with_valid_time": valid_timed_events,
+        "events_dropped_for_time": dropped_time_events,
+        "signal_n_bins": signal_n_bins,
+        "max_event_time_sec": max_event_time_sec,
+        "attack_event_count": len(attack_times),
+        "turnover_event_count": len(turnover_times),
+    },
+    "signals": {
+        "event_density_signal": event_density_signal.astype(int).tolist(),
+        "attack_burst_signal": attack_burst_signal.astype(int).tolist(),
+        "turnover_pressure_proxy_signal": turnover_pressure_proxy_signal.astype(int).tolist(),
+    },
+}
+
+out_path = BASE / "temporal_signals.v1.json"
+with open(out_path, "w", encoding="utf-8") as f:
+    json.dump(out, f, ensure_ascii=False, indent=2)
+
+print("DONE_SIGNAL_FACTORY")
+print("MID=" + MID)
+print("OUT=" + str(out_path))
+print("EVENTS_TOTAL=" + str(events_total))
+print("VALID_TIMED_EVENTS=" + str(valid_timed_events))
+print("DROPPED_TIME_EVENTS=" + str(dropped_time_events))
+print("SIGNAL_N_BINS=" + str(signal_n_bins))
+print("MAX_EVENT_TIME_SEC=" + str(max_event_time_sec))
+print("ATTACK_EVENT_COUNT=" + str(len(attack_times)))
+print("TURNOVER_EVENT_COUNT=" + str(len(turnover_times)))
+print("LEN_EVENT_SIGNAL=" + str(len(event_density_signal)))
+print("LEN_ATTACK_SIGNAL=" + str(len(attack_burst_signal)))
+print("LEN_PRESS_SIGNAL=" + str(len(turnover_pressure_proxy_signal)))
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signals_from_rebuild_v1.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "USAGE: hp_temporal_signals_from_rebuild_v1.sh <mid>"
+  exit 1
+fi
+
+MID="$1"
+python 04_CODE/hp_temporal_signal_factory_v1.py "$MID"

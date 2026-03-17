@@ -1,0 +1,5 @@
+version: v0_1
+rules:
+  require_structure_total_match_sequence_input: true
+  missing_event_refs_max: 0
+  require_nonempty_dominant_structure_map: true

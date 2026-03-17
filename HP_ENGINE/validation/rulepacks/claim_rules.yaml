@@ -1,0 +1,5 @@
+version: v0_1
+rules:
+  claim_total_min: 1
+  require_nonempty_claim_type_map: true
+  require_non_abstain_claim: true

@@ -1,0 +1,15 @@
+=== ENTRYPOINTS ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py ---
+8:def main():
+53:if __name__ == "__main__":
+54:    main()
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py ---
+7:    print("USAGE: hp_pattern_engine_v2.py <mid> <sequence_json> <graph_json> <out_json>")
+107:def main():
+319:if __name__ == "__main__":
+320:    main()
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_pattern_v2_from_rebuild_v1.sh <mid>"

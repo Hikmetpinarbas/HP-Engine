@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+HP Metric Engine - Canonical Merge Skeleton
+
+Purpose
+-------
+Canonical superset metric stack for hp_metric_engine_v2..v7 family.
+
+Design
+------
+This file intentionally separates three phases:
+
+1) Base Metrics Layer
+   - canonical + sequence inputs
+   - registry-aware primitive metrics
+   - optional structure/pattern enrichments
+
+2) Composite Metrics Layer
+   - derived metrics built from prior metric outputs
+   - composite aggregation / dispersion / derived summaries
+
+3) Fusion Metrics Layer
+   - merges composite metrics with temporal metrics
+   - final enriched metric payload
+
+Safety
+------
+- This file is created only inside merge lab.
+- It is NOT bound to active motor scripts.
+- No production path should reference this file yet.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import statistics
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+
+# ---------------------------------------------------------------------
+# IO HELPERS
+# ---------------------------------------------------------------------
+
+def load_json(path: str | Path) -> Any:
+    p = Path(path)
+    with p.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_json_optional(path: Optional[str | Path]) -> Any:
+    if not path:
+        return None
+    p = Path(path)
+    if not p.exists():
+        return None
+    with p.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_json(path: str | Path, payload: Any) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------------
+# PRIMITIVE HELPERS
+# ---------------------------------------------------------------------
+
+def block(title: str) -> str:
+    return f"[HP_METRIC] {title}"
+
+
+def etype(event: Dict[str, Any]) -> str:
+    return str(event.get("type") or event.get("event_type") or "").strip().lower()
+
+
+def fnum(value: Any, default: float = 0.0) -> float:
+    try:
+        if value is None or value == "":
+            return default
+        return float(value)
+    except Exception:
+        return default
+
+
+def mean(values: List[float]) -> float:
+    clean = [fnum(v) for v in values if v is not None]
+    return sum(clean) / len(clean) if clean else 0.0
+
+
+def ratio(a: Any, b: Any, default: float = 0.0) -> float:
+    aa = fnum(a)
+    bb = fnum(b)
+    if bb == 0:
+        return default
+    return aa / bb
+
+
+def pstdev(values: List[float]) -> float:
+    clean = [fnum(v) for v in values if v is not None]
+    if len(clean) < 2:
+        return 0.0
+    return statistics.pstdev(clean)
+
+
+# ---------------------------------------------------------------------
+# BASE METRICS LAYER  (v3-v5 consolidation)
+# ---------------------------------------------------------------------
+
+def extract_base_metrics(
+    mid: str,
+    canonical_json: str | Path,
+    sequence_json: str | Path,
+    registry_json: Optional[str | Path] = None,
+    structure_json: Optional[str | Path] = None,
+    pattern_json: Optional[str | Path] = None,
+) -> Dict[str, Any]:
+    canonical = load_json(canonical_json)
+    sequence = load_json(sequence_json)
+    registry = load_json_optional(registry_json)
+    structure = load_json_optional(structure_json)
+    pattern = load_json_optional(pattern_json)
+
+    events = canonical if isinstance(canonical, list) else canonical.get("events", [])
+    seqs = sequence if isinstance(sequence, list) else sequence.get("sequences", [])
+
+    event_types = [etype(e) for e in events]
+    total_events = len(events)
+    total_sequences = len(seqs)
+
+    payload: Dict[str, Any] = {
+        "mid": mid,
+        "layer": "base_metrics",
+        "counts": {
+            "total_events": total_events,
+            "total_sequences": total_sequences,
+        },
+        "event_type_counts": {},
+        "registry_attached": registry is not None,
+        "structure_attached": structure is not None,
+        "pattern_attached": pattern is not None,
+        "source_contract": {
+            "canonical_json": str(canonical_json),
+            "sequence_json": str(sequence_json),
+            "registry_json": str(registry_json) if registry_json else None,
+            "structure_json": str(structure_json) if structure_json else None,
+            "pattern_json": str(pattern_json) if pattern_json else None,
+        },
+    }
+
+    for t in event_types:
+        if not t:
+            continue
+        payload["event_type_counts"][t] = payload["event_type_counts"].get(t, 0) + 1
+
+    return payload
+
+
+# ---------------------------------------------------------------------
+# COMPOSITE METRICS LAYER  (v6 consolidation)
+# ---------------------------------------------------------------------
+
+def build_composite_metrics(
+    mid: str,
+    canonical_json: str | Path,
+    sequence_json: str | Path,
+    pattern_json: str | Path,
+    metrics_v5_json: str | Path,
+    registry_json: Optional[str | Path] = None,
+) -> Dict[str, Any]:
+    canonical = load_json(canonical_json)
+    sequence = load_json(sequence_json)
+    pattern = load_json(pattern_json)
+    metrics_v5 = load_json(metrics_v5_json)
+    registry = load_json_optional(registry_json)
+
+    payload: Dict[str, Any] = {
+        "mid": mid,
+        "layer": "composite_metrics",
+        "registry_attached": registry is not None,
+        "source_contract": {
+            "canonical_json": str(canonical_json),
+            "sequence_json": str(sequence_json),
+            "pattern_json": str(pattern_json),
+            "metrics_v5_json": str(metrics_v5_json),
+            "registry_json": str(registry_json) if registry_json else None,
+        },
+        "composite_summary": {},
+    }
+
+    payload["composite_summary"]["canonical_present"] = canonical is not None
+    payload["composite_summary"]["sequence_present"] = sequence is not None
+    payload["composite_summary"]["pattern_present"] = pattern is not None
+    payload["composite_summary"]["metrics_v5_present"] = metrics_v5 is not None
+
+    return payload
+
+
+# ---------------------------------------------------------------------
+# FUSION METRICS LAYER  (v7 consolidation)
+# ---------------------------------------------------------------------
+
+def build_fusion_metrics(
+    mid: str,
+    metrics_v6_json: str | Path,
+    temporal_metrics_json: str | Path,
+    registry_json: Optional[str | Path] = None,
+) -> Dict[str, Any]:
+    metrics_v6 = load_json(metrics_v6_json)
+    temporal = load_json(temporal_metrics_json)
+    registry = load_json_optional(registry_json)
+
+    payload: Dict[str, Any] = {
+        "mid": mid,
+        "layer": "fusion_metrics",
+        "registry_attached": registry is not None,
+        "source_contract": {
+            "metrics_v6_json": str(metrics_v6_json),
+            "temporal_metrics_json": str(temporal_metrics_json),
+            "registry_json": str(registry_json) if registry_json else None,
+        },
+        "fusion_summary": {
+            "metrics_v6_present": metrics_v6 is not None,
+            "temporal_present": temporal is not None,
+        },
+    }
+
+    return payload
+
+
+# ---------------------------------------------------------------------
+# CLI ROUTING
+# ---------------------------------------------------------------------
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="hp_metric_engine")
+    sub = ap.add_subparsers(dest="mode", required=True)
+
+    p_base = sub.add_parser("base")
+    p_base.add_argument("mid")
+    p_base.add_argument("canonical_json")
+    p_base.add_argument("sequence_json")
+    p_base.add_argument("out_json")
+    p_base.add_argument("--registry-json", default=None)
+    p_base.add_argument("--structure-json", default=None)
+    p_base.add_argument("--pattern-json", default=None)
+
+    p_comp = sub.add_parser("composite")
+    p_comp.add_argument("mid")
+    p_comp.add_argument("canonical_json")
+    p_comp.add_argument("sequence_json")
+    p_comp.add_argument("pattern_json")
+    p_comp.add_argument("metrics_v5_json")
+    p_comp.add_argument("out_json")
+    p_comp.add_argument("--registry-json", default=None)
+
+    p_fuse = sub.add_parser("fusion")
+    p_fuse.add_argument("mid")
+    p_fuse.add_argument("metrics_v6_json")
+    p_fuse.add_argument("temporal_metrics_json")
+    p_fuse.add_argument("out_json")
+    p_fuse.add_argument("--registry-json", default=None)
+
+    return ap
+
+
+def main() -> None:
+    ap = build_parser()
+    args = ap.parse_args()
+
+    if args.mode == "base":
+        payload = extract_base_metrics(
+            mid=args.mid,
+            canonical_json=args.canonical_json,
+            sequence_json=args.sequence_json,
+            registry_json=args.registry_json,
+            structure_json=args.structure_json,
+            pattern_json=args.pattern_json,
+        )
+        write_json(args.out_json, payload)
+        return
+
+    if args.mode == "composite":
+        payload = build_composite_metrics(
+            mid=args.mid,
+            canonical_json=args.canonical_json,
+            sequence_json=args.sequence_json,
+            pattern_json=args.pattern_json,
+            metrics_v5_json=args.metrics_v5_json,
+            registry_json=args.registry_json,
+        )
+        write_json(args.out_json, payload)
+        return
+
+    if args.mode == "fusion":
+        payload = build_fusion_metrics(
+            mid=args.mid,
+            metrics_v6_json=args.metrics_v6_json,
+            temporal_metrics_json=args.temporal_metrics_json,
+            registry_json=args.registry_json,
+        )
+        write_json(args.out_json, payload)
+        return
+
+    raise SystemExit("unsupported mode")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,16 @@
+{
+  "schema": "HPFA_TEMPORAL_METRICS_CANON_V1",
+  "mid": "SMOKE_TMP",
+  "layer": "temporal_metrics",
+  "source_contract": {
+    "temporal_signals_json": "HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/tests/smoke_case_01/out/temporal_signals.json"
+  },
+  "metrics": {
+    "TEMPO_SCORE": 1.225,
+    "MOMENTUM_SCORE": 0.5375,
+    "TEMPO_DELTA": 0.6,
+    "MOMENTUM_DELTA": 0.32,
+    "PHASE_RUPTURE_INDEX": 0.3333,
+    "CONTROL_INVERSION_SCORE": 0.2385
+  }
+}

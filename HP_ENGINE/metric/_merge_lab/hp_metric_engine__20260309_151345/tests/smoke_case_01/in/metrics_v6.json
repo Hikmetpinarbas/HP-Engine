@@ -1,0 +1,10 @@
+{
+  "mid": "SMOKE_MID",
+  "layer": "composite_metrics",
+  "composite_summary": {
+    "canonical_present": true,
+    "sequence_present": true,
+    "pattern_present": true,
+    "metrics_v5_present": true
+  }
+}

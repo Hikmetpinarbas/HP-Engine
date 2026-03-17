@@ -1,0 +1,17 @@
+STATUS=BASE_COMPOSITE_FUSION_OK
+DATE=2026-03-09T15:41:23+03:00
+LAB=HP_ENGINE/metric/_merge_lab/hp_metric_engine__20260309_151345
+
+CHECKS=
+- base_patch=OK
+- composite_patch=OK
+- fusion_patch=OK
+- canonical_compile=OK
+- wrapper_v5=OK
+- wrapper_v6=OK
+- wrapper_v7=OK
+- smoke_base_02=OK
+- smoke_composite_03=OK
+- smoke_fusion_04=OK
+
+BIND_STATUS=NOT_BOUND_TO_ACTIVE_SYSTEM

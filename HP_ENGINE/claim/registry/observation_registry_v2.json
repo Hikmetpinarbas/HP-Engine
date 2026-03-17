@@ -1,0 +1,28 @@
+{
+  "observations": {
+    "high_half_space_access": {
+      "required_metrics": ["half_space_entry_count", "zone_repeat_rate"],
+      "phase_scope": ["build_up", "progression"],
+      "default_zone": "right_half_space",
+      "text_template": "Takım ilgili bağlamda half-space erişimini yüksek frekansta kullandı."
+    },
+    "central_progression_constraint_signal": {
+      "required_metrics": ["central_progression_rate", "central_link_rate"],
+      "phase_scope": ["build_up", "progression"],
+      "default_zone": "central_corridor",
+      "text_template": "Takım build-up sırasında merkez progresyonunda sınırlayıcı sinyal gösterdi."
+    },
+    "transition_threat_signal": {
+      "required_metrics": ["transition_frequency", "regain_to_attack_rate"],
+      "phase_scope": ["transition_to_attack"],
+      "default_zone": "middle_third",
+      "text_template": "Takım geçiş anlarında belirgin tehdit sinyali üretti."
+    },
+    "counterpress_weakness_signal": {
+      "required_metrics": ["first_5s_counterpress_rate", "post_loss_recovery_rate"],
+      "phase_scope": ["transition_to_defense", "pressing"],
+      "default_zone": "middle_third",
+      "text_template": "Takım top kaybı sonrası ilk saniyelerde baskı zayıflığı sinyali verdi."
+    }
+  }
+}

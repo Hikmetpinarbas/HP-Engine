@@ -1,0 +1,27 @@
+{
+  "schema": "HPFA_PATTERN_V2",
+  "mid": "LIVE_PAT",
+  "created_at_unix": 1773065120,
+  "inputs": {
+    "sequence": "HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/tests/live_entry_smoke/in/sequence.json",
+    "graph": "HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/tests/live_entry_smoke/in/graph.json"
+  },
+  "pattern_summary": {
+    "active_pattern_count": 0,
+    "degraded_pattern_count": 0,
+    "avg_pattern_confidence": 0.0,
+    "degraded_pattern_rate": 0.0,
+    "switch_attack_rate": 0.0,
+    "direct_attack_rate": 0.0,
+    "sustained_build_up_rate": 0.0,
+    "shot_sequence_rate": 0.0,
+    "channel_concentration": 0.0
+  },
+  "pattern_metrics": {
+    "SWITCH_ATTACK_RATE": 0.0,
+    "AVG_PATTERN_CONFIDENCE": 0.0,
+    "DEGRADED_PATTERN_RATE": 0.0
+  },
+  "patterns": [],
+  "degraded_patterns": []
+}

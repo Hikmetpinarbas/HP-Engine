@@ -1,0 +1,278 @@
+=== HEAD PREVIEW ===
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v1.py : first 180 lines ---
+import json, sys, time
+
+MID = sys.argv[1]
+SEQ = sys.argv[2]
+GRF = sys.argv[3]
+OUT = sys.argv[4]
+
+def main():
+    seqd = json.load(open(SEQ, "r", encoding="utf-8"))
+    grfd = json.load(open(GRF, "r", encoding="utf-8"))
+
+    sequences = seqd.get("sequences") or []
+    nodes = grfd.get("nodes") or []
+    edges = grfd.get("edges") or []
+
+    # Simple signals
+    seq_count = len(sequences)
+    direct = sum(1 for s in sequences if s.get("sequence_type") == "direct_attack")
+    sustained = sum(1 for s in sequences if s.get("sequence_type") == "sustained_possession")
+    to_shot = sum(1 for s in sequences if s.get("shots",0) > 0)
+
+    # hub heuristic: if a few nodes dominate touches => side overload / fixed channel
+    top_nodes = nodes[:6]
+    top_touch = sum(n.get("touches",0) for n in top_nodes)
+    all_touch = sum(n.get("touches",0) for n in nodes) or 1
+    concentration = top_touch / all_touch
+
+    patterns = []
+    if seq_count > 0 and (direct / max(seq_count,1)) > 0.25:
+        patterns.append({"pattern":"direct_play_bias", "strength": round(direct/seq_count, 3)})
+
+    if seq_count > 0 and (sustained / max(seq_count,1)) > 0.30:
+        patterns.append({"pattern":"positional_possession_bias", "strength": round(sustained/seq_count, 3)})
+
+    if seq_count > 0 and (to_shot / max(seq_count,1)) > 0.12:
+        patterns.append({"pattern":"shot_conversion_sequences", "strength": round(to_shot/seq_count, 3)})
+
+    if concentration > 0.45:
+        patterns.append({"pattern":"channel_concentration_overload", "strength": round(concentration, 3)})
+
+    out = {
+        "schema": "HPFA_PATTERN_SET_V1",
+        "mid": MID,
+        "created_at_unix": int(time.time()),
+        "inputs": {"sequences": SEQ, "graph": GRF},
+        "patterns": patterns
+    }
+
+    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("OK: wrote", OUT)
+    print("OK: patterns=", len(patterns))
+
+if __name__ == "__main__":
+    main()
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_engine_v2.py : first 180 lines ---
+import json
+import sys
+import time
+from pathlib import Path
+
+if len(sys.argv) < 5:
+    print("USAGE: hp_pattern_engine_v2.py <mid> <sequence_json> <graph_json> <out_json>")
+    raise SystemExit(1)
+
+MID = sys.argv[1]
+SEQ = sys.argv[2]
+GRF = sys.argv[3]
+OUT = sys.argv[4]
+
+GX = 6
+TOP_NODES_N = 6
+
+
+def block(msg: str):
+    print("BLOCK:", msg)
+    raise SystemExit(2)
+
+
+def load_json(path: str):
+    p = Path(path)
+    if not p.exists():
+        block(f"missing_file={path}")
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        block(f"json_load_error={path} err={e}")
+
+
+def fnum(x):
+    if x is None:
+        return None
+    try:
+        return float(x)
+    except Exception:
+        try:
+            s = str(x).strip()
+            return float(s) if s != "" else None
+        except Exception:
+            return None
+
+
+def ratio(num, den):
+    den = den if den else 1
+    return num / den
+
+
+def mean(vals):
+    vals = [v for v in vals if isinstance(v, (int, float))]
+    return (sum(vals) / len(vals)) if vals else 0.0
+
+
+def zone_col(z):
+    try:
+        z = int(z)
+    except Exception:
+        return None
+    if z < 0:
+        return None
+    return z % GX
+
+
+def confidence_from_margin(value, threshold, scale=0.20):
+    margin = max(value - threshold, 0.0)
+    boost = min(margin / scale, 1.0)
+    return round(0.55 + 0.40 * boost, 4)
+
+
+def degraded_confidence_from_gap(value, threshold):
+    if threshold <= 0:
+        return 0.0
+    closeness = max(min(value / threshold, 1.0), 0.0)
+    return round(0.35 + 0.20 * closeness, 4)
+
+
+def add_active(arr, pattern, label, strength, confidence, evidence_count, source_metric_ids, notes=None):
+    arr.append({
+        "pattern": pattern,
+        "label": label,
+        "strength": round(float(strength), 4),
+        "confidence": round(float(confidence), 4),
+        "degraded_flag": False,
+        "evidence_count": int(evidence_count),
+        "source_metric_ids": list(source_metric_ids),
+        "notes": notes or "",
+    })
+
+
+def add_degraded(arr, pattern, label, strength, confidence, evidence_count, source_metric_ids, notes=None):
+    arr.append({
+        "pattern": pattern,
+        "label": label,
+        "strength": round(float(strength), 4),
+        "confidence": round(float(confidence), 4),
+        "degraded_flag": True,
+        "evidence_count": int(evidence_count),
+        "source_metric_ids": list(source_metric_ids),
+        "notes": notes or "",
+    })
+
+
+def main():
+    seqd = load_json(SEQ)
+    grfd = load_json(GRF)
+
+    sequences = seqd.get("sequences") or []
+    nodes = grfd.get("nodes") or []
+    edges = grfd.get("edges") or []
+
+    if not isinstance(sequences, list):
+        block("sequence.sequences is not a list")
+    if not isinstance(nodes, list):
+        block("graph.nodes is not a list")
+    if not isinstance(edges, list):
+        block("graph.edges is not a list")
+
+    seq_count = len(sequences)
+
+    direct_n = sum(
+        1 for s in sequences
+        if str(s.get("sequence_type") or "").strip() == "direct_attack"
+    )
+    sustained_n = sum(
+        1 for s in sequences
+        if str(s.get("sequence_type") or "").strip() == "sustained_possession"
+    )
+    shotseq_n = sum(
+        1 for s in sequences
+        if (fnum(s.get("shots")) or 0.0) > 0
+    )
+
+    switch_n = 0
+    for s in sequences:
+        sc = zone_col(s.get("start_zone"))
+        ec = zone_col(s.get("end_zone"))
+        passes = int(fnum(s.get("passes")) or 0)
+        prog = fnum(s.get("progression_x")) or 0.0
+        if sc is None or ec is None:
+            continue
+        if abs(ec - sc) >= 3 and passes >= 2 and prog > 0:
+            switch_n += 1
+
+    direct_rate = round(ratio(direct_n, seq_count), 4)
+    sustained_rate = round(ratio(sustained_n, seq_count), 4)
+    shotseq_rate = round(ratio(shotseq_n, seq_count), 4)
+    switch_rate = round(ratio(switch_n, seq_count), 4)
+
+    top_nodes = nodes[:TOP_NODES_N]
+    top_touch = sum((fnum(n.get("touches")) or 0.0) for n in top_nodes)
+    all_touch = sum((fnum(n.get("touches")) or 0.0) for n in nodes) or 1.0
+    concentration = round(top_touch / all_touch, 4)
+
+    active_patterns = []
+    degraded_patterns = []
+
+    if direct_rate > 0.25:
+        add_active(
+            active_patterns,
+            "direct_play_bias",
+            "Direct play bias",
+            direct_rate,
+            confidence_from_margin(direct_rate, 0.25),
+            direct_n,
+            ["DIRECT_ATTACK_RATE"],
+            "direct_attack share above active threshold",
+        )
+    elif direct_rate >= 0.20:
+        add_degraded(
+            degraded_patterns,
+            "direct_play_bias",
+            "Direct play bias",
+            direct_rate,
+            degraded_confidence_from_gap(direct_rate, 0.25),
+            direct_n,
+            ["DIRECT_ATTACK_RATE"],
+
+--- HP_ENGINE/pattern/_merge_lab/hp_pattern_engine__20260309_164757/src/hp_pattern_v2_from_rebuild_v1.sh : first 180 lines ---
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "USAGE: hp_pattern_v2_from_rebuild_v1.sh <mid>"
+  exit 1
+fi
+
+MID="$1"
+BASE="tmp/rebuild_${MID}"
+SEQ="$BASE/possession_sequences.patched.json"
+GRF="09_OUTPUT/${MID}/tactical_graph.json"
+OUT="$BASE/patterns.v2.json"
+
+if [ ! -f "$SEQ" ]; then
+  echo "INFO=missing sequence rebuild artifact, invoking semantic rebuild"
+  tools/hp_event_type_patch_rebuild_v1.sh "$MID"
+fi
+
+if [ ! -f "$SEQ" ]; then
+  echo "NO_SEQ=$SEQ"
+  exit 1
+fi
+
+if [ ! -f "$GRF" ]; then
+  echo "NO_GRAPH=$GRF"
+  exit 1
+fi
+
+python 04_CODE/hp_pattern_engine_v2.py \
+  "$MID" \
+  "$SEQ" \
+  "$GRF" \
+  "$OUT"
+
+echo "DONE_MID=$MID"
+echo "OUT=$OUT"

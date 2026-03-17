@@ -1,0 +1,18 @@
+{
+  "schema": "HPFA_TEMPORAL_SIGNALS_CANON_V1",
+  "mid": "LIVE_TMP",
+  "layer": "temporal_signals",
+  "source_contract": {
+    "canonical_json": "HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/tests/live_entry_smoke/in/canonical.events.json"
+  },
+  "signals": {
+    "event_count": 4,
+    "tempo_series_mean": 1.225,
+    "momentum_series_mean": 0.5375,
+    "control_series_mean": 0.475,
+    "tempo_delta": 0.6,
+    "momentum_delta": 0.32,
+    "phase_rupture_index": 0.3333,
+    "control_inversion_score": 0.2385
+  }
+}

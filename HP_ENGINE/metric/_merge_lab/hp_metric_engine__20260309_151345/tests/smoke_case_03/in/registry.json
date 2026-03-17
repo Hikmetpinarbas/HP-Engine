@@ -1,0 +1,12 @@
+{
+  "metrics": [
+    {"metric_id": "SEQUENCE_COUNT"},
+    {"metric_id": "AVG_SEQUENCE_DURATION"},
+    {"metric_id": "SHOT_SEQUENCE_RATE"},
+    {"metric_id": "CHANNEL_CONCENTRATION"},
+    {"metric_id": "DIRECT_SUSTAINED_DELTA"},
+    {"metric_id": "SEQUENCE_DURATION_STD"},
+    {"metric_id": "PROGRESSION_DISTANCE_STD"},
+    {"metric_id": "EVENT_COUNT_RAW"}
+  ]
+}

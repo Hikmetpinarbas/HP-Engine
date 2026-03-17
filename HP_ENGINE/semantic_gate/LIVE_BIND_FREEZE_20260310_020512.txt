@@ -1,0 +1,7 @@
+STATUS=SEMANTIC_GATE_V2_UPGRADE_OK
+DATE=2026-03-10T02:05:12+03:00
+CANON=HP_ENGINE/semantic_gate/_bind_ready/hp_semantic_gate.py
+LIVE=HP_ENGINE/semantic_gate/live/hp_semantic_gate.py
+SAFE_RESTORE_POINT=archive/semantic_gate_v2_upgrade_20260310_020512
+SMOKE_RC=0
+SMOKE_OUT=HP_ENGINE/semantic_gate/_merge_lab/hp_semantic_gate__20260309_181807/tests/live_entry_smoke/out/semantic_gate_out_v2.json

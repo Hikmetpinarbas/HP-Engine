@@ -1,0 +1,8 @@
+{
+  "pattern_observation_min_confidence": 0.45,
+  "metric_observation_min_confidence": 0.50,
+  "mechanism_min_support_score": 0.50,
+  "mechanism_min_confidence": 0.55,
+  "diagnosis_min_support_score": 0.50,
+  "diagnosis_min_confidence": 0.55
+}

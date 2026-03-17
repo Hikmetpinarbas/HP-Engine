@@ -1,0 +1,4 @@
+./04_CODE/hp_temporal_metric_engine_v1.py
+./04_CODE/hp_temporal_signal_factory_v1.py
+./tools/hp_temporal_metrics_from_rebuild_v1.sh
+./tools/hp_temporal_signals_from_rebuild_v1.sh

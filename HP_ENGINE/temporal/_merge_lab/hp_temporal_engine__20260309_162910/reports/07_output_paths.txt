@@ -1,0 +1,20 @@
+=== OUTPUT / WRITE PATHS ===
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metric_engine_v1.py ---
+10:    print("USAGE: hp_temporal_metric_engine_v1.py <mid> <temporal_signals_json> [out_json]")
+15:OUT = sys.argv[3] if len(sys.argv) >= 4 else f"tmp/rebuild_{MID}/temporal_metrics.v1.json"
+28:        with open(p, "r", encoding="utf-8") as f:
+296:        "schema": "HPFA_TEMPORAL_METRICS_V1",
+315:    with open(OUT, "w", encoding="utf-8") as f:
+316:        json.dump(out, f, ensure_ascii=False, indent=2)
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_metrics_from_rebuild_v1.sh ---
+5:  echo "USAGE: hp_temporal_metrics_from_rebuild_v1.sh <mid>"
+12:OUT="$BASE/temporal_metrics.v1.json"
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signal_factory_v1.py ---
+24:        with open(path, "r", encoding="utf-8") as f:
+158:with open(out_path, "w", encoding="utf-8") as f:
+159:    json.dump(out, f, ensure_ascii=False, indent=2)
+
+--- HP_ENGINE/temporal/_merge_lab/hp_temporal_engine__20260309_162910/src/hp_temporal_signals_from_rebuild_v1.sh ---

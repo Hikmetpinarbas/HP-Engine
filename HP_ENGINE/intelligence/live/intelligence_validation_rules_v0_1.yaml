@@ -1,0 +1,51 @@
+engine: intelligence_engine_v0_1
+mode: fail_closed
+validated_claim_first: true
+free_evidence_scan: false
+
+validation_acceptance:
+  PASS: allow
+  WARN:
+    allow_only:
+      - sequence_low_event_count_line
+      - micro_residue_warning
+      - low_importance_warning
+      - boundary_orphan_micro
+  FAIL: block
+
+confidence_ceiling:
+  single_match:
+    allowed:
+      - low
+      - medium
+      - high
+    forbidden:
+      - very_high
+      - certain
+
+recommendation_grammar:
+  allowed_verbs:
+    - reduce
+    - deny
+    - force
+    - protect
+    - accelerate
+    - delay
+    - isolate
+    - overload
+
+forbidden_language:
+  - kesin
+  - garanti
+  - mutlak
+  - tek doğru
+  - asla
+  - daima
+
+abstain_conditions:
+  - claim_total_zero
+  - all_claims_abstain
+  - strong_conflict
+  - missing_supporting_claim_ids
+  - validation_fail
+  - no_grounded_claim
